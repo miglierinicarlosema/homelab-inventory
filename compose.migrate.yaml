@@ -1,0 +1,20 @@
+services:
+  migrate:
+    build: .
+    profiles:
+      - ops
+    environment:
+      DB_HOST: db
+      DB_NAME: ${POSTGRES_DB:?required}
+    secrets:
+      - inventory_migrator_password
+    command: ["alembic", "-c", "app/alembic.ini", "current"]
+    depends_on:
+      db:
+        condition: service_healthy
+    mem_limit: 128m
+    cpus: 0.5
+
+secrets:
+  inventory_migrator_password:
+    file: ./secrets/inventory_migrator_password
