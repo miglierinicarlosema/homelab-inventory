@@ -18,6 +18,12 @@ services:
     cpus: 0.5
 
   api:
+    environment:
+      DB_HOST: db
+      DB_NAME: ${POSTGRES_DB:?required}
+      DB_USER: inventory_app
+    secrets:
+      - inventory_app_password
     build: .
     image: homelab-inventory:0.1.0
     restart: unless-stopped
@@ -31,3 +37,7 @@ services:
 
 volumes:
   postgres_data:
+
+secrets:
+  inventory_app_password:
+    file: ./secrets/inventory_app_password

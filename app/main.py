@@ -1,9 +1,15 @@
 from fastapi import FastAPI
+from fastapi.responses import JSONResponse
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
+
+from app.database import engine
 
 app = FastAPI(
     title="Homelab Inventory",
     version="0.1.0"
 )
+
 
 @app.get("/")
 def root():
@@ -12,6 +18,28 @@ def root():
         "version": "0.1.0"
     }
 
+
 @app.get("/health")
 def health():
     return {"status": "ok"}
+
+
+@app.get("/ready")
+def ready():
+    try:
+        with engine.connect() as connection:
+            connection.execute(text("SELECT 1"))
+
+        return {
+            "status": "ready",
+            "database": "ok"
+        }
+
+    except SQLAlchemyError:
+        return JSONResponse(
+            status_code=503,
+            content={
+                "status": "not_ready",
+                "database": "unavailable"
+            }
+        )
