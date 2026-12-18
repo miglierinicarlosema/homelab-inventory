@@ -11,9 +11,9 @@ config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-from app.models.device import Device
+from app.models import Base
 
-target_metadata = Device.metadata
+target_metadata = Base.metadata
 
 
 def include_name(name, type_, parent_names):

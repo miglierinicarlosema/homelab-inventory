@@ -26,6 +26,14 @@ class Device(Base):
             "ram_mb > 0",
             name="ck_devices_ram_mb_positive",
         ),
+        CheckConstraint(
+            "device_type IN ('server', 'workstation', 'laptop', 'vm', 'network', 'other')",
+            name="ck_devices_device_type_valid",
+        ),
+        CheckConstraint(
+            "hostname = lower(btrim(hostname)) AND hostname <> ''",
+            name="ck_devices_hostname_normalized",
+        ),
         {"schema": "inventory"},
     )
 

@@ -1,10 +1,43 @@
 from datetime import datetime
-from pydantic import field_validator
+from typing import Annotated, Literal
 
 from pydantic import (
     BaseModel, ConfigDict, Field,
     IPvAnyAddress, IPvAnyInterface,
+    BeforeValidator, field_validator,
 )
+
+
+DeviceType = Literal[
+    "server",
+    "workstation",
+    "laptop",
+    "vm",
+    "network",
+    "other",
+]
+
+
+def normalize_hostname(value):
+    if isinstance(value, str):
+        return value.strip().lower()
+    return value
+
+
+Hostname = Annotated[
+    str,
+    Field(min_length=1, max_length=253),
+    BeforeValidator(normalize_hostname),
+]
+
+RamMiB = Annotated[
+    int,
+    Field(
+        gt=0,
+        le=2147483647,
+        description="Memoria RAM reconocida por el sistema en MiB",
+    ),
+]
 
 
 class DeviceCreate(BaseModel):
@@ -13,8 +46,8 @@ class DeviceCreate(BaseModel):
         extra="forbid",
     )
 
-    hostname: str = Field(min_length=1, max_length=253)
-    device_type: str = Field(min_length=1, max_length=30)
+    hostname: Hostname
+    device_type: DeviceType
     ip_address: IPvAnyAddress | None = None
     operating_system: str | None = Field(
         default=None, max_length=100
@@ -22,9 +55,7 @@ class DeviceCreate(BaseModel):
     cpu_cores: int | None = Field(
         default=None, gt=0, le=2147483647
     )
-    ram_mb: int | None = Field(
-        default=None, gt=0, le=2147483647
-    )
+    ram_mb: RamMiB | None = None
     description: str | None = None
 
 
@@ -43,12 +74,8 @@ class DeviceUpdate(BaseModel):
         extra="forbid",
     )
 
-    hostname: str | None = Field(
-        default=None, min_length=1, max_length=253
-    )
-    device_type: str | None = Field(
-        default=None, min_length=1, max_length=30
-    )
+    hostname: Hostname | None = None
+    device_type: DeviceType | None = None
     ip_address: IPvAnyAddress | None = None
     operating_system: str | None = Field(
         default=None, max_length=100
@@ -56,9 +83,7 @@ class DeviceUpdate(BaseModel):
     cpu_cores: int | None = Field(
         default=None, gt=0, le=2147483647
     )
-    ram_mb: int | None = Field(
-        default=None, gt=0, le=2147483647
-    )
+    ram_mb: RamMiB | None = None
     description: str | None = None
 
     @field_validator("hostname", "device_type")
