@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+    <title>Homelab Inventory</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <script src="js/inventory.js" defer></script>
+</head>
+<body>
+
+    <header class="topbar">
+        <div>
+            <h1>Homelab Inventory</h1>
+            <p>Infrastructure Management</p>
+        </div>
+        <span id="api-status" class="status">
+            Conectando...
+        </span>
+    </header>
+
+    <main class="container">
+
+        <section class="page-heading">
+            <h2>Infraestructura</h2>
+            <p>Inventario de equipos registrados</p>
+        </section>
+
+        <section class="metrics">
+            <article class="metric">
+                <span>Equipos registrados</span>
+                <strong id="total-devices">—</strong>
+            </article>
+
+            <article class="metric">
+                <span>Núcleos CPU</span>
+                <strong id="total-cpu">—</strong>
+            </article>
+
+            <article class="metric">
+                <span>RAM total</span>
+                <strong id="total-ram">—</strong>
+            </article>
+        </section>
+
+        <section class="panel">
+            <div class="panel-heading">
+                <h2>Equipos</h2>
+                <button id="refresh-button" type="button">
+                    Actualizar
+                </button>
+            </div>
+
+            <p id="message" role="status"></p>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Hostname</th>
+                            <th>Tipo</th>
+                            <th>IP</th>
+                            <th>Sistema operativo</th>
+                            <th>CPU</th>
+                            <th>RAM</th>
+                        </tr>
+                    </thead>
+                    <tbody id="devices-table"></tbody>
+                </table>
+            </div>
+        </section>
+
+    </main>
+
+</body>
+</html>

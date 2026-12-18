@@ -1,3 +1,5 @@
+from pathlib import Path
+from fastapi.staticfiles import StaticFiles
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
@@ -47,3 +49,13 @@ def ready():
 
 
 app.include_router(devices_router)
+
+
+app.mount(
+    "/ui",
+    StaticFiles(
+        directory=Path(__file__).resolve().parent / "static",
+        html=True,
+    ),
+    name="ui",
+)
