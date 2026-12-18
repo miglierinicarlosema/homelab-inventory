@@ -4,6 +4,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.database import engine
+from app.routers.devices import router as devices_router
 
 app = FastAPI(
     title="Homelab Inventory",
@@ -43,3 +44,6 @@ def ready():
                 "database": "unavailable"
             }
         )
+
+
+app.include_router(devices_router)
