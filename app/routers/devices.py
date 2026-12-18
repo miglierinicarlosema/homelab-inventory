@@ -1,13 +1,13 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.dependencies import get_db
 from app.models.device import Device
-from app.schemas.device import DeviceCreate, DeviceRead
+from app.schemas.device import DeviceCreate, DeviceRead, DeviceUpdate
 
 router = APIRouter(
     prefix="/api/v1/devices",
@@ -69,3 +69,89 @@ def create_device(
     db.refresh(new_device)
 
     return new_device
+
+
+@router.get(
+    "/{device_id}",
+    response_model=DeviceRead,
+    responses={404: {"description": "Device not found"}},
+)
+def get_device(
+    device_id: Annotated[
+        int, Path(ge=1, le=9223372036854775807)
+    ],
+    db: DatabaseSession,
+):
+    device = db.get(Device, device_id)
+
+    if device is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Device not found",
+        )
+
+    return device
+
+
+@router.patch(
+    "/{device_id}",
+    response_model=DeviceRead,
+)
+def update_device(
+    device_id: Annotated[
+        int, Path(ge=1, le=9223372036854775807)
+    ],
+    changes: DeviceUpdate,
+    db: DatabaseSession,
+):
+    device = get_device(device_id, db)
+
+    for field, value in changes.model_dump(
+        exclude_unset=True
+    ).items():
+        setattr(device, field, value)
+
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+
+        if (
+            getattr(exc.orig, "sqlstate", None) == "23505"
+            and getattr(
+                getattr(exc.orig, "diag", None),
+                "constraint_name",
+                None,
+            ) == "devices_hostname_key"
+        ):
+            raise HTTPException(
+                status_code=409,
+                detail="Hostname already registered",
+            ) from exc
+
+        raise
+
+    db.refresh(device)
+
+    return device
+
+
+@router.delete(
+    "/{device_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_class=Response,
+)
+def delete_device(
+    device_id: Annotated[
+        int, Path(ge=1, le=9223372036854775807)
+    ],
+    db: DatabaseSession,
+):
+    device = get_device(device_id, db)
+
+    db.delete(device)
+    db.commit()
+
+    return Response(
+        status_code=status.HTTP_204_NO_CONTENT
+    )
