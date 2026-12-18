@@ -1,0 +1,23 @@
+services:
+  bootstrap:
+    build: .
+    profiles:
+      - ops
+    environment:
+      DB_HOST: db
+      DB_NAME: ${POSTGRES_DB:?required}
+      DB_ADMIN_USER: ${POSTGRES_USER:?required}
+      DB_ADMIN_PASSWORD: ${POSTGRES_PASSWORD:?required}
+    secrets:
+      - inventory_app_password
+      - inventory_migrator_password
+    command: ["python", "-m", "app.bootstrap"]
+    depends_on:
+      db:
+        condition: service_healthy
+    mem_limit: 128m
+    cpus: 0.5
+
+secrets:
+  inventory_migrator_password:
+    file: ./secrets/inventory_migrator_password
