@@ -84,3 +84,28 @@ Validated on 2026-12-19:
 - Historical metric visualization.
 - Alert integration.
 - LLM-assisted infrastructure diagnostics.
+
+## Docker Container Monitoring
+
+Container metrics are retrieved from cAdvisor
+through Prometheus.
+
+GET /api/v1/monitoring/containers
+
+The endpoint provides CPU utilization, memory working
+set and metric freshness for each monitored container.
+
+Container identity is used to avoid mixing metrics
+from recreated instances.
+
+When multiple instances share a name, the freshest
+valid observation is selected. Equal-age ambiguity
+returns a controlled error.
+
+Production validation:
+
+- Eight Docker containers monitored.
+- Container recreation incident reproduced and fixed.
+- Regression tests added.
+- 118 automated tests passed.
+- Dashboard validated through HTTPS.

@@ -229,7 +229,7 @@ They cover:
 - Database integrity constraints.
 - Application database role verification.
 
-The integration suite contains 105 tests, including:
+The integration suite contains 118 tests, including:
 
 - Authentication and authorization.
 - Password hashing and verification.
