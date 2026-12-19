@@ -1,0 +1,12 @@
+services:
+  api:
+    environment:
+      MONITORING_ENABLED: "true"
+    networks:
+      default: {}
+      observability: {}
+
+networks:
+  observability:
+    external: true
+    name: homelab-observability
