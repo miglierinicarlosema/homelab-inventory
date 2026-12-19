@@ -1,0 +1,84 @@
+name: Integration Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  integration-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Generate temporary credentials
+        run: |
+          umask 077
+          mkdir -p secrets
+
+          admin_password=$(openssl rand -hex 32)
+          app_password=$(openssl rand -hex 32)
+          migrator_password=$(openssl rand -hex 32)
+
+          echo "::add-mask::$admin_password"
+          echo "::add-mask::$app_password"
+          echo "::add-mask::$migrator_password"
+
+          printf 'POSTGRES_DB=homelab_inventory\nPOSTGRES_USER=inventory_admin\nPOSTGRES_PASSWORD=%s\n' \
+            "$admin_password" > .env
+
+          printf '%s' "$app_password" \
+            > secrets/inventory_app_password
+
+          printf '%s' "$migrator_password" \
+            > secrets/inventory_migrator_password
+
+      - name: Start PostgreSQL
+        run: |
+          docker compose \
+            -p homelab-inventory-test \
+            up -d --wait db
+
+      - name: Bootstrap database
+        run: |
+          docker compose \
+            -p homelab-inventory-test \
+            -f compose.yaml \
+            -f compose.bootstrap.yaml \
+            run --rm --build --no-deps bootstrap
+
+      - name: Apply migrations
+        run: |
+          docker compose \
+            -p homelab-inventory-test \
+            -f compose.yaml \
+            -f compose.migrate.yaml \
+            run --rm --build --no-deps migrate \
+            alembic -c app/alembic.ini upgrade head
+
+      - name: Run integration tests
+        run: |
+          docker compose \
+            -p homelab-inventory-test \
+            -f compose.yaml \
+            -f compose.test.yaml \
+            run --rm --build --no-deps test
+
+      - name: Cleanup testing environment
+        if: always()
+        run: |
+          if [ -f .env ]; then
+            docker compose \
+              -p homelab-inventory-test \
+              down -v --remove-orphans
+          fi
