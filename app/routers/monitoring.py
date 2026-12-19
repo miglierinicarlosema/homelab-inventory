@@ -33,3 +33,25 @@ def list_monitored_hosts():
             detail="Monitoring service unavailable",
             headers={"Cache-Control": "no-store"},
         ) from exc
+
+
+@router.get("/containers")
+def list_monitored_containers():
+    if not monitoring.MONITORING_ENABLED:
+        return {
+            "status": "disabled",
+            "containers": [],
+        }
+
+    try:
+        return {
+            "status": "ok",
+            "containers": monitoring.get_container_metrics(),
+        }
+
+    except monitoring.MonitoringError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Container monitoring unavailable",
+            headers={"Cache-Control": "no-store"},
+        ) from exc

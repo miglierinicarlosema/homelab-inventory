@@ -39,7 +39,7 @@ class MonitoringError(Exception):
     pass
 
 
-def query_metric(name: str) -> float | None:
+def query_vector(query: str) -> list:
     connection = HTTPConnection(
         PROMETHEUS_HOST,
         PROMETHEUS_PORT,
@@ -48,7 +48,7 @@ def query_metric(name: str) -> float | None:
 
     try:
         params = urlencode({
-            "query": QUERIES[name],
+            "query": query,
             "timeout": "1s",
         })
 
@@ -79,18 +79,10 @@ def query_metric(name: str) -> float | None:
 
         results = data["result"]
 
-        if not results:
-            return None
+        if not isinstance(results, list):
+            raise MonitoringError("Invalid vector result")
 
-        if len(results) != 1:
-            raise MonitoringError("Ambiguous metric result")
-
-        value = float(results[0]["value"][1])
-
-        if not math.isfinite(value):
-            return None
-
-        return round(value, 2)
+        return results
 
     except (
         OSError,
@@ -106,6 +98,33 @@ def query_metric(name: str) -> float | None:
 
     finally:
         connection.close()
+
+
+def sample_value(result: dict) -> float | None:
+    try:
+        value = float(result["value"][1])
+    except (ValueError, TypeError, KeyError, IndexError,
+            OverflowError) as exc:
+        raise MonitoringError("Invalid metric value") from exc
+
+    if not math.isfinite(value):
+        return None
+
+    return round(value, 2)
+
+
+def scalar_value(results: list) -> float | None:
+    if not results:
+        return None
+
+    if len(results) != 1:
+        raise MonitoringError("Ambiguous metric result")
+
+    return sample_value(results[0])
+
+
+def query_metric(name: str) -> float | None:
+    return scalar_value(query_vector(QUERIES[name]))
 
 
 def get_host_metrics() -> dict:
@@ -130,3 +149,93 @@ def get_host_metrics() -> dict:
                 result[name] = query_metric(name)
 
     return result
+
+
+CADVISOR_SELECTOR = (
+    'job="cadvisor",instance="cadvisor:8080"'
+)
+
+MAX_CONTAINER_AGE = 180
+
+CONTAINER_QUERIES = {
+    "up": f'up{{{CADVISOR_SELECTOR}}}',
+
+    "last_seen":
+        f'time() - max by (name,id) ('
+        f'container_last_seen{{{CADVISOR_SELECTOR},name!=""}})',
+
+    "cpu_percent":
+        f'100 * max by (name,id) (rate('
+        f'container_cpu_usage_seconds_total'
+        f'{{{CADVISOR_SELECTOR},name!="",cpu="total"}}[5m]))',
+
+    "memory_mib":
+        f'max by (name,id) ('
+        f'container_memory_working_set_bytes'
+        f'{{{CADVISOR_SELECTOR},name!=""}}) / 1024 / 1024',
+}
+
+
+def container_values(query: str) -> dict:
+    values = {}
+
+    for result in query_vector(query):
+        try:
+            labels = result["metric"]
+            name = labels["name"]
+            container_id = labels["id"]
+        except (KeyError, TypeError) as exc:
+            raise MonitoringError(
+                "Invalid container labels"
+            ) from exc
+
+        if not isinstance(name, str) or not name:
+            raise MonitoringError("Invalid container name")
+
+        if not isinstance(container_id, str) or not container_id:
+            raise MonitoringError("Invalid container ID")
+
+        key = (name, container_id)
+
+        if key in values:
+            raise MonitoringError("Duplicate container metric")
+
+        values[key] = sample_value(result)
+
+    return values
+
+
+def get_container_metrics() -> list:
+    availability = scalar_value(
+        query_vector(CONTAINER_QUERIES["up"])
+    )
+
+    if availability != 1:
+        raise MonitoringError("cAdvisor unavailable")
+
+    ages = container_values(CONTAINER_QUERIES["last_seen"])
+    cpu = container_values(CONTAINER_QUERIES["cpu_percent"])
+    memory = container_values(CONTAINER_QUERIES["memory_mib"])
+
+    containers = []
+    names = set()
+
+    for key, age in sorted(ages.items()):
+        if age is None or not 0 <= age <= MAX_CONTAINER_AGE:
+            continue
+
+        name, _ = key
+
+        if name in names:
+            raise MonitoringError("Ambiguous container name")
+
+        names.add(name)
+
+        containers.append({
+            "name": name,
+            "cpu_percent": cpu.get(key),
+            "memory_mib": memory.get(key),
+            "last_seen_seconds": age,
+        })
+
+    return containers
