@@ -229,7 +229,7 @@ They cover:
 - Database integrity constraints.
 - Application database role verification.
 
-The integration suite contains 86 tests, including:
+The integration suite contains 105 tests, including:
 
 - Authentication and authorization.
 - Password hashing and verification.
@@ -254,6 +254,14 @@ have been successfully validated.
 
 See [Backup and Recovery](docs/backup-recovery.md)
 for the complete recovery procedure.
+
+## Infrastructure Monitoring
+
+Homelab Inventory integrates with Prometheus
+to display live infrastructure metrics.
+
+See [Monitoring Documentation](docs/monitoring.md)
+for architecture and deployment instructions.
 
 ## Project Structure
 
@@ -299,9 +307,10 @@ homelab-inventory/
 - [x] Non-root application containers
 - [x] Session expiration and cleanup
 - [x] Manual backup and recovery validation
-- [ ] Protected homelab deployment
-- [ ] Prometheus integration
-- [ ] Infrastructure monitoring
+- [x] Protected homelab deployment
+- [x] Prometheus integration
+- [x] Initial infrastructure monitoring
+- [ ] Multi-host and historical monitoring
 - [x] Scheduled local backups and retention
 - [ ] Automated recovery testing and off-site backups
 - [ ] Ansible integration
