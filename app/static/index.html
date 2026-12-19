@@ -5,8 +5,8 @@
     <meta name="viewport"
           content="width=device-width, initial-scale=1.0">
     <title>Homelab Inventory</title>
-    <link rel="stylesheet" href="css/styles.css?v=2">
-    <script src="js/inventory.js?v=2" defer></script>
+    <link rel="stylesheet" href="css/styles.css?v=3">
+    <script src="js/inventory.js?v=3" defer></script>
 </head>
 <body>
 
@@ -89,6 +89,57 @@
                     </thead>
                     <tbody id="devices-table"></tbody>
                 </table>
+            </div>
+        </section>
+
+
+        <section class="panel" id="monitoring-panel">
+            <div class="panel-heading">
+                <h2>Monitoreo</h2>
+                <button id="monitoring-refresh"
+                        class="button-secondary" type="button">
+                    Actualizar métricas
+                </button>
+            </div>
+
+            <p id="monitoring-message" role="status">
+                Consultando Prometheus...
+            </p>
+
+            <div id="monitoring-host" hidden>
+                <div class="monitoring-header">
+                    <h3 id="monitoring-hostname"></h3>
+                    <span id="monitoring-status"
+                          class="status"></span>
+                </div>
+
+                <div class="monitoring-grid">
+                    <article class="monitoring-metric">
+                        <span>CPU utilizada</span>
+                        <strong id="monitoring-cpu">—</strong>
+                        <progress id="monitoring-cpu-bar"
+                                  max="100"></progress>
+                    </article>
+
+                    <article class="monitoring-metric">
+                        <span>RAM utilizada</span>
+                        <strong id="monitoring-memory">—</strong>
+                        <progress id="monitoring-memory-bar"
+                                  max="100"></progress>
+                    </article>
+
+                    <article class="monitoring-metric">
+                        <span>Disco utilizado</span>
+                        <strong id="monitoring-disk">—</strong>
+                        <progress id="monitoring-disk-bar"
+                                  max="100"></progress>
+                    </article>
+
+                    <article class="monitoring-metric">
+                        <span>Tiempo de actividad</span>
+                        <strong id="monitoring-uptime">—</strong>
+                    </article>
+                </div>
             </div>
         </section>
 

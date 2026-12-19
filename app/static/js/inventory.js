@@ -403,6 +403,130 @@ async function deleteDevice(device) {
 }
 
 
+
+// Infrastructure monitoring
+
+const monitoringRefresh = document.getElementById(
+    "monitoring-refresh"
+);
+
+const monitoringMessage = document.getElementById(
+    "monitoring-message"
+);
+
+const monitoringHost = document.getElementById(
+    "monitoring-host"
+);
+
+function renderMonitoringMetric(name, value) {
+    const element = document.getElementById(
+        `monitoring-${name}`
+    );
+
+    const bar = document.getElementById(
+        `monitoring-${name}-bar`
+    );
+
+    const valid = Number.isFinite(value)
+        && value >= 0 && value <= 100;
+
+    element.textContent = valid
+        ? `${value.toFixed(1)}%`
+        : "—";
+
+    bar.hidden = !valid;
+    bar.value = valid ? value : 0;
+}
+
+async function loadMonitoring() {
+    if (!currentSession || monitoringRefresh.disabled) {
+        return;
+    }
+
+    monitoringRefresh.disabled = true;
+    monitoringHost.hidden = true;
+
+    monitoringMessage.textContent =
+        "Consultando Prometheus...";
+
+    try {
+        const response = await authFetch(
+            "/api/v1/monitoring/hosts"
+        );
+
+        if (!response.ok) {
+            throw new Error("Monitoreo no disponible");
+        }
+
+        const result = await response.json();
+
+        if (!currentSession) {
+            return;
+        }
+
+        if (result.status === "disabled") {
+            monitoringMessage.textContent =
+                "Monitoreo deshabilitado en este entorno.";
+            return;
+        }
+
+        const host = result.hosts?.[0];
+
+        if (!host) {
+            monitoringMessage.textContent =
+                "No hay equipos monitorizados.";
+            return;
+        }
+
+        document.getElementById(
+            "monitoring-hostname"
+        ).textContent = host.hostname;
+
+        const hostStatus = document.getElementById(
+            "monitoring-status"
+        );
+
+        hostStatus.className = "status";
+
+        if (host.status === "online") {
+            hostStatus.textContent = "Online";
+            hostStatus.classList.add("online");
+        } else if (host.status === "offline") {
+            hostStatus.textContent = "Offline";
+            hostStatus.classList.add("offline");
+        } else {
+            hostStatus.textContent = "Desconocido";
+        }
+
+        renderMonitoringMetric("cpu", host.cpu_percent);
+        renderMonitoringMetric("memory", host.memory_percent);
+        renderMonitoringMetric("disk", host.disk_percent);
+
+        document.getElementById(
+            "monitoring-uptime"
+        ).textContent = Number.isFinite(host.uptime_hours)
+            ? `${host.uptime_hours.toFixed(2)} h`
+            : "—";
+
+        monitoringMessage.textContent =
+            "Prometheus · Actualizado: " +
+            new Date().toLocaleTimeString("es-AR");
+
+        monitoringHost.hidden = false;
+
+    } catch (error) {
+        monitoringHost.hidden = true;
+
+        monitoringMessage.textContent =
+            "No se pudieron obtener las métricas de Prometheus.";
+
+    } finally {
+        monitoringRefresh.disabled = false;
+    }
+}
+
+monitoringRefresh.addEventListener("click", loadMonitoring);
+
 // Session initialization
 
 async function initializeDashboard() {
@@ -433,6 +557,7 @@ async function initializeDashboard() {
         newDeviceButton.hidden = currentSession.role !== "admin";
 
         await loadDevices();
+        void loadMonitoring();
 
     } catch (error) {
         status.textContent = "Error de sesión. Recargá la página.";
