@@ -527,6 +527,120 @@ async function loadMonitoring() {
 
 monitoringRefresh.addEventListener("click", loadMonitoring);
 
+
+// Docker container monitoring
+
+const containersRefresh = document.getElementById(
+    "containers-refresh"
+);
+
+const containersMessage = document.getElementById(
+    "containers-message"
+);
+
+const containersContent = document.getElementById(
+    "containers-content"
+);
+
+const containersTable = document.getElementById(
+    "containers-table"
+);
+
+function containerNumber(value, unit) {
+    return Number.isFinite(value) && value >= 0
+        ? `${value.toFixed(1)} ${unit}`
+        : "—";
+}
+
+function renderContainers(containers) {
+    containersTable.replaceChildren();
+
+    const ordered = [...containers].sort(
+        (a, b) => (b.memory_mib ?? -1) - (a.memory_mib ?? -1)
+    );
+
+    for (const container of ordered) {
+        const row = document.createElement("tr");
+
+        const values = [
+            container.name,
+            containerNumber(container.cpu_percent, "%"),
+            containerNumber(container.memory_mib, "MiB"),
+            containerNumber(container.last_seen_seconds, "s"),
+        ];
+
+        for (const value of values) {
+            const cell = document.createElement("td");
+            cell.textContent = value ?? "—";
+            row.appendChild(cell);
+        }
+
+        containersTable.appendChild(row);
+    }
+}
+
+async function loadContainerMonitoring() {
+    if (!currentSession || containersRefresh.disabled) {
+        return;
+    }
+
+    containersRefresh.disabled = true;
+    containersContent.hidden = true;
+    containersTable.replaceChildren();
+
+    containersMessage.textContent =
+        "Consultando cAdvisor...";
+
+    try {
+        const response = await authFetch(
+            "/api/v1/monitoring/containers"
+        );
+
+        if (!response.ok) {
+            throw new Error("Monitoreo no disponible");
+        }
+
+        const result = await response.json();
+
+        if (!currentSession) {
+            return;
+        }
+
+        if (result.status === "disabled") {
+            containersMessage.textContent =
+                "Monitoreo deshabilitado en este entorno.";
+            return;
+        }
+
+        if (!Array.isArray(result.containers)) {
+            throw new Error("Respuesta inválida");
+        }
+
+        renderContainers(result.containers);
+
+        containersMessage.textContent =
+            `${result.containers.length} contenedores monitorizados` +
+            " · cAdvisor · " +
+            new Date().toLocaleTimeString("es-AR");
+
+        containersContent.hidden = false;
+
+    } catch (error) {
+        containersMessage.textContent =
+            "No se pudieron obtener las métricas de contenedores.";
+
+        containersContent.hidden = true;
+
+    } finally {
+        containersRefresh.disabled = false;
+    }
+}
+
+containersRefresh.addEventListener(
+    "click",
+    loadContainerMonitoring
+);
+
 // Session initialization
 
 async function initializeDashboard() {
@@ -557,7 +671,8 @@ async function initializeDashboard() {
         newDeviceButton.hidden = currentSession.role !== "admin";
 
         await loadDevices();
-        void loadMonitoring();
+        await loadMonitoring();
+        void loadContainerMonitoring();
 
     } catch (error) {
         status.textContent = "Error de sesión. Recargá la página.";

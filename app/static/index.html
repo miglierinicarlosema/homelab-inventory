@@ -5,8 +5,8 @@
     <meta name="viewport"
           content="width=device-width, initial-scale=1.0">
     <title>Homelab Inventory</title>
-    <link rel="stylesheet" href="css/styles.css?v=3">
-    <script src="js/inventory.js?v=3" defer></script>
+    <link rel="stylesheet" href="css/styles.css?v=4">
+    <script src="js/inventory.js?v=4" defer></script>
 </head>
 <body>
 
@@ -140,6 +140,37 @@
                         <strong id="monitoring-uptime">—</strong>
                     </article>
                 </div>
+            </div>
+        </section>
+
+
+        <section class="panel" id="containers-panel">
+            <div class="panel-heading">
+                <h2>Contenedores Docker</h2>
+                <button id="containers-refresh"
+                        class="button-secondary" type="button">
+                    Actualizar
+                </button>
+            </div>
+
+            <p id="containers-message" role="status">
+                Consultando cAdvisor...
+            </p>
+
+            <div class="table-wrapper"
+                 id="containers-content" hidden>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Contenedor</th>
+                            <th>CPU</th>
+                            <th>RAM</th>
+                            <th>Antigüedad de datos</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="containers-table"></tbody>
+                </table>
             </div>
         </section>
 

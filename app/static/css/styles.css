@@ -410,3 +410,7 @@ button:disabled {
 #monitoring-message {
     color: #94a3b8;
 }
+
+#containers-panel {
+    margin-top: 24px;
+}
