@@ -15,6 +15,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.dependencies import get_db
+from app.rate_limit import LoginRateLimiter
 from app.models.user import User
 from app.security import (
     hash_password,
@@ -42,6 +43,7 @@ APP_ORIGIN = "http://localhost:8000"
 
 DUMMY_HASH = hash_password(secrets.token_hex(32))
 PASSWORD_SLOTS = BoundedSemaphore(2)
+LOGIN_LIMITER = LoginRateLimiter()
 
 
 def require_origin(request: Request):
@@ -137,6 +139,16 @@ def login(
     credentials: Annotated[tuple, Depends(read_credentials)],
 ):
     username, password = credentials
+
+    ip = request.client.host if request.client else "unknown"
+    retry_after = LOGIN_LIMITER.consume(username, ip)
+
+    if retry_after:
+        raise HTTPException(
+            429,
+            "Too many login attempts",
+            headers={"Retry-After": str(retry_after)},
+        )
 
     if not PASSWORD_SLOTS.acquire(blocking=False):
         raise HTTPException(429, "Try again later")

@@ -111,3 +111,15 @@ def device(client):
             f"/api/v1/devices/{created['id']}"
         )
         assert response.status_code in (204, 404)
+
+
+@pytest.fixture(autouse=True)
+def reset_login_rate_limiter(monkeypatch):
+    from app.routers import auth
+    from app.rate_limit import LoginRateLimiter
+
+    monkeypatch.setattr(
+        auth,
+        "LOGIN_LIMITER",
+        LoginRateLimiter(),
+    )
