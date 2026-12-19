@@ -104,6 +104,26 @@ Do not overwrite existing credentials.
 )
 ```
 
+### Configure container user
+
+Application, bootstrap, migration and testing containers
+run as a non-root user.
+
+Set the following variables before building:
+
+    export APP_UID="$(id -u)"
+    export APP_GID="$(id -g)"
+
+The default UID and GID are 1000.
+
+Secret files retain permissions of 600.
+
+GitHub Actions automatically configures the user
+identifiers for its execution environment.
+
+The API healthcheck uses /health, while /ready
+verifies database connectivity.
+
 ### Start PostgreSQL
 
 ```bash
