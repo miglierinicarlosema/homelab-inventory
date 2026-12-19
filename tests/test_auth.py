@@ -247,3 +247,61 @@ def test_secure_https_session(auth_user, monkeypatch):
 
         assert response.status_code == 204
         assert client.get(f"{BASE}/me").status_code == 401
+
+
+def test_http_session_activity(auth_client, auth_user):
+    from datetime import datetime, timedelta, timezone
+
+    from app.models.auth_session import AuthSession
+    from app.sessions import digest_token
+
+    response = login(auth_client, auth_user["username"])
+    assert response.status_code == 200
+
+    token = auth_client.cookies.get(COOKIE)
+    digest = digest_token(token)
+
+    previous = datetime.now(timezone.utc) - timedelta(minutes=5)
+
+    with Session(engine) as db:
+        session = db.get(AuthSession, digest)
+
+        session.last_seen_at = previous
+        expiration = session.expires_at
+        db.commit()
+
+    response = auth_client.get(f"{BASE}/me")
+
+    assert response.status_code == 200
+
+    with Session(engine) as db:
+        session = db.get(AuthSession, digest)
+
+        assert session.last_seen_at > previous
+        assert session.expires_at == expiration
+
+
+def test_http_idle_session_rejected(auth_client, auth_user):
+    from datetime import datetime, timedelta, timezone
+
+    from app.models.auth_session import AuthSession
+    from app.sessions import digest_token
+
+    response = login(auth_client, auth_user["username"])
+    assert response.status_code == 200
+
+    token = auth_client.cookies.get(COOKIE)
+
+    with Session(engine) as db:
+        session = db.get(AuthSession, digest_token(token))
+
+        session.last_seen_at = (
+            datetime.now(timezone.utc) - timedelta(minutes=20)
+        )
+
+        db.commit()
+
+    response = auth_client.get(f"{BASE}/me")
+
+    assert response.status_code == 401
+    assert auth_client.get("/api/v1/devices").status_code == 401

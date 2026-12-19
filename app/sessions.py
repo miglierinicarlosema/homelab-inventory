@@ -12,6 +12,7 @@ from app.models.user import User
 
 
 SESSION_DURATION = timedelta(hours=1)
+IDLE_TIMEOUT = timedelta(minutes=15)
 
 
 def digest_token(token: str) -> str:
@@ -53,6 +54,8 @@ def create_session(
 def get_session(
     db: Session,
     token: str | None,
+    *,
+    touch: bool = False,
 ) -> tuple[AuthSession, User] | None:
 
     if not valid_token(token):
@@ -64,16 +67,26 @@ def get_session(
         .where(
             AuthSession.token_digest == digest_token(token),
             AuthSession.expires_at > func.now(),
+            AuthSession.last_seen_at > func.now() - IDLE_TIMEOUT,
             User.is_active.is_(True),
         )
     )
+
+    if touch:
+        statement = statement.with_for_update(of=AuthSession)
 
     result = db.execute(statement).one_or_none()
 
     if result is None:
         return None
 
-    return result[0], result[1]
+    session, user = result
+
+    if touch:
+        session.last_seen_at = datetime.now(timezone.utc)
+        db.flush()
+
+    return session, user
 
 
 def revoke_session(
@@ -89,3 +102,17 @@ def revoke_session(
             AuthSession.token_digest == digest_token(token)
         )
     )
+
+
+def purge_expired_sessions(db: Session) -> int:
+    statement = delete(AuthSession).where(
+        (AuthSession.expires_at <= func.now())
+        | (
+            AuthSession.last_seen_at
+            <= func.now() - IDLE_TIMEOUT
+        )
+    )
+
+    result = db.execute(statement)
+
+    return result.rowcount

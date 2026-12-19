@@ -101,12 +101,19 @@ def require_session(request: Request, db: Session):
     result = get_session(
         db,
         request.cookies.get(COOKIE_NAME),
+        touch=True,
     )
 
     if result is None:
         raise HTTPException(401, "Authentication required")
 
-    return result
+    session, user = result
+
+    db.expunge(session)
+    db.expunge(user)
+    db.commit()
+
+    return session, user
 
 
 def require_csrf(request: Request, session):
