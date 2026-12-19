@@ -131,10 +131,48 @@ Remove only the disposable recovery environment.
 
 The backup archive remains on the host.
 
+## Automated Backups
+
+The backup script is located at scripts/backup.sh.
+
+    ./scripts/backup.sh
+
+Systemd unit templates are available in deploy/systemd/.
+
+Install the service and timer:
+
+    sudo install -m 644 deploy/systemd/homelab-inventory-backup@.service /etc/systemd/system/
+    sudo install -m 644 deploy/systemd/homelab-inventory-backup@.timer /etc/systemd/system/
+    sudo systemctl daemon-reload
+
+Enable the daily backup timer:
+
+    sudo systemctl enable --now homelab-inventory-backup@carlos.timer
+
+Inspect execution logs:
+
+    sudo journalctl -u homelab-inventory-backup@carlos.service
+
+The service runs as the specified local user and
+expects the repository under ~/proyectos/homelab-inventory.
+
+### Backup Policy
+
+- Daily execution at 03:00 local time.
+- Persistent scheduling.
+- Fourteen-day retention for automated backups.
+- Manual backups excluded from automatic retention.
+- Temporary file cleanup on script exit.
+- Archive validation before retention.
+- Backup files stored with permissions of 600.
+- Execution results recorded in journald.
+
+The service and retention policy were tested successfully
+on 2026-12-19. The timer was enabled and its next
+scheduled execution was verified.
+
 ## Pending Improvements
 
-- Scheduled backups.
-- Backup retention policies.
 - Encrypted off-site backup storage.
 - Automated recovery testing.
 - Recovery monitoring and alerting.

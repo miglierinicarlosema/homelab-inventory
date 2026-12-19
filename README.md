@@ -302,7 +302,8 @@ homelab-inventory/
 - [ ] Protected homelab deployment
 - [ ] Prometheus integration
 - [ ] Infrastructure monitoring
-- [ ] Backup and recovery automation
+- [x] Scheduled local backups and retention
+- [ ] Automated recovery testing and off-site backups
 - [ ] Ansible integration
 - [ ] Continuous delivery
 - [ ] LLM-powered infrastructure assistant
