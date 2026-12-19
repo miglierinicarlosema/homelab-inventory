@@ -217,19 +217,25 @@ def get_container_metrics() -> list:
     cpu = container_values(CONTAINER_QUERIES["cpu_percent"])
     memory = container_values(CONTAINER_QUERIES["memory_mib"])
 
-    containers = []
-    names = set()
+    candidates = {}
 
-    for key, age in sorted(ages.items()):
+    for key, age in ages.items():
         if age is None or not 0 <= age <= MAX_CONTAINER_AGE:
             continue
 
         name, _ = key
 
-        if name in names:
-            raise MonitoringError("Ambiguous container name")
+        candidates.setdefault(name, []).append((age, key))
 
-        names.add(name)
+    containers = []
+
+    for name, entries in sorted(candidates.items()):
+        entries.sort()
+
+        age, key = entries[0]
+
+        if len(entries) > 1 and entries[1][0] == age:
+            raise MonitoringError("Ambiguous container name")
 
         containers.append({
             "name": name,

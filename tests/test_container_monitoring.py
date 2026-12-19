@@ -171,11 +171,38 @@ def test_cadvisor_unavailable(client, monkeypatch, availability):
     assert client.get("/ready").status_code == 200
 
 
-def test_duplicate_name(monkeypatch):
+def test_duplicate_name_selects_latest(monkeypatch):
     mock_queries(
         monkeypatch,
         last_seen=[
-            sample("grafana", "/one", 39),
+            sample("grafana", "/old", 162.54),
+            sample("grafana", "/new", 42.54),
+        ],
+        cpu_percent=[
+            sample("grafana", "/old", 90),
+            sample("grafana", "/new", 2.5),
+        ],
+        memory_mib=[
+            sample("grafana", "/old", 500),
+            sample("grafana", "/new", 120),
+        ],
+    )
+
+    containers = monitoring.get_container_metrics()
+
+    assert containers == [{
+        "name": "grafana",
+        "cpu_percent": 2.5,
+        "memory_mib": 120.0,
+        "last_seen_seconds": 42.54,
+    }]
+
+
+def test_duplicate_name_same_age(monkeypatch):
+    mock_queries(
+        monkeypatch,
+        last_seen=[
+            sample("grafana", "/one", 40),
             sample("grafana", "/two", 40),
         ],
     )
