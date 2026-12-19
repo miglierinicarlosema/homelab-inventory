@@ -34,7 +34,7 @@
             </article>
 
             <article class="metric">
-                <span>Núcleos CPU</span>
+                <span>CPU lógicas</span>
                 <strong id="total-cpu">—</strong>
             </article>
 
@@ -47,9 +47,15 @@
         <section class="panel">
             <div class="panel-heading">
                 <h2>Equipos</h2>
-                <button id="refresh-button" type="button">
-                    Actualizar
-                </button>
+                <div class="panel-actions">
+                    <button id="refresh-button" type="button"
+                            class="button-secondary">
+                        Actualizar
+                    </button>
+                    <button id="new-device-button" type="button">
+                        + Nuevo equipo
+                    </button>
+                </div>
             </div>
 
             <p id="message" role="status"></p>
@@ -65,6 +71,7 @@
                             <th>Sistema operativo</th>
                             <th>CPU</th>
                             <th>RAM</th>
+                            <th>Acciones</th>
                         </tr>
                     </thead>
                     <tbody id="devices-table"></tbody>
@@ -73,6 +80,79 @@
         </section>
 
     </main>
+
+
+    <dialog id="device-dialog" aria-labelledby="dialog-title">
+        <form id="device-form">
+
+            <h2 id="dialog-title">Registrar equipo</h2>
+
+            <div class="form-grid">
+
+                <label>
+                    Hostname *
+                    <input name="hostname" type="text"
+                           maxlength="253" required autofocus>
+                </label>
+
+                <label>
+                    Tipo de dispositivo *
+                    <select name="device_type" required>
+                        <option value="">Seleccionar tipo</option>
+                        <option value="server">Servidor</option>
+                        <option value="workstation">Estación de trabajo</option>
+                        <option value="laptop">Notebook</option>
+                        <option value="vm">Máquina virtual</option>
+                        <option value="network">Dispositivo de red</option>
+                        <option value="other">Otro</option>
+                    </select>
+                </label>
+
+                <label>
+                    Dirección IP
+                    <input name="ip_address" type="text"
+                           placeholder="192.168.0.10">
+                </label>
+
+                <label>
+                    Sistema operativo
+                    <input name="operating_system" type="text"
+                           maxlength="100">
+                </label>
+
+                <label>
+                    CPU
+                    <input name="cpu_cores" type="number"
+                           min="1" max="2147483647" step="1">
+                </label>
+
+                <label>
+                    RAM (MiB)
+                    <input name="ram_mb" type="number"
+                           min="1" max="2147483647" step="1">
+                </label>
+
+                <label class="full-width">
+                    Descripción
+                    <textarea name="description" rows="3"></textarea>
+                </label>
+
+            </div>
+
+            <p id="form-message" role="alert"></p>
+
+            <div class="form-actions">
+                <button id="cancel-device-button" type="button"
+                        class="button-secondary">
+                    Cancelar
+                </button>
+                <button id="save-device-button" type="submit">
+                    Guardar equipo
+                </button>
+            </div>
+
+        </form>
+    </dialog>
 
 </body>
 </html>
