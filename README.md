@@ -10,6 +10,14 @@ designed for homelab environments.
 - REST API for infrastructure inventory.
 - Device creation, retrieval, update and deletion.
 - Responsive web dashboard.
+- Session-based authentication.
+- Argon2id password hashing.
+- Administrator and reader roles.
+- CSRF protection and login rate limiting.
+- Absolute and idle session expiration.
+- Configurable HTTPS session cookies.
+- Non-root application containers.
+- Verified PostgreSQL backup and recovery.
 - PostgreSQL database with integrity constraints.
 - Automated database bootstrap.
 - Database schema migrations with Alembic.
@@ -155,6 +163,18 @@ docker compose \
 docker compose up -d --build api
 ```
 
+### Create the initial administrator
+
+    docker compose run --rm --no-deps api python -m app.create_user carlos --role admin
+
+The command prompts interactively for a password.
+
+Open http://localhost:8000/ui/ and sign in.
+
+### Clean up expired sessions
+
+    docker compose run --rm --no-deps api python -m app.cleanup_sessions
+
 ## Access
 
 | Resource | URL |
@@ -165,8 +185,20 @@ docker compose up -d --build api
 | Health endpoint | http://localhost:8000/health |
 | Readiness endpoint | http://localhost:8000/ready |
 
-The application currently binds to localhost and does not
-implement application-level authentication.
+The application binds to localhost by default.
+
+Inventory endpoints require an authenticated session.
+Administrators can manage devices, while readers
+have read-only access.
+
+Passwords are hashed using Argon2id.
+Authenticated write operations require CSRF protection.
+Sessions expire after one hour or 15 minutes of inactivity.
+
+HTTPS session cookies are enabled when APP_ORIGIN
+is configured with an HTTPS origin.
+
+HTTPS termination must be configured separately.
 
 Do not expose it directly to untrusted networks.
 
@@ -197,7 +229,15 @@ They cover:
 - Database integrity constraints.
 - Application database role verification.
 
-The initial integration suite contains 21 tests.
+The integration suite contains 86 tests, including:
+
+- Authentication and authorization.
+- Password hashing and verification.
+- Session creation, expiration and revocation.
+- CSRF protection.
+- Login rate limiting.
+- Secure cookie configuration.
+- Expired session cleanup.
 
 The complete automated setup is defined in:
 
@@ -206,6 +246,14 @@ The complete automated setup is defined in:
 GitHub Actions provisions PostgreSQL, generates temporary
 credentials, bootstraps roles, applies migrations and
 executes the integration tests.
+
+## Backup and Disaster Recovery
+
+Manual PostgreSQL backup and isolated recovery
+have been successfully validated.
+
+See [Backup and Recovery](docs/backup-recovery.md)
+for the complete recovery procedure.
 
 ## Project Structure
 
@@ -246,13 +294,18 @@ homelab-inventory/
 - [x] Integration test suite
 - [x] GitHub Actions CI
 - [x] Web-based device management
-- [ ] Application authentication and authorization
+- [x] Application authentication and authorization
+- [x] Authentication hardening
+- [x] Non-root application containers
+- [x] Session expiration and cleanup
+- [x] Manual backup and recovery validation
 - [ ] Protected homelab deployment
 - [ ] Prometheus integration
 - [ ] Infrastructure monitoring
 - [ ] Backup and recovery automation
 - [ ] Ansible integration
 - [ ] Continuous delivery
+- [ ] LLM-powered infrastructure assistant
 
 ## Author
 
