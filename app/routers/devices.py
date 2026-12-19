@@ -6,12 +6,17 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.dependencies import get_db
+from app.access import (
+    get_authenticated_session,
+    require_admin_write,
+)
 from app.models.device import Device
 from app.schemas.device import DeviceCreate, DeviceRead, DeviceUpdate
 
 router = APIRouter(
     prefix="/api/v1/devices",
     tags=["Devices"],
+    dependencies=[Depends(get_authenticated_session)],
 )
 
 DatabaseSession = Annotated[Session, Depends(get_db)]
@@ -37,6 +42,7 @@ def list_devices(
     "",
     response_model=DeviceRead,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_admin_write)],
 )
 def create_device(
     device: DeviceCreate,
@@ -96,6 +102,7 @@ def get_device(
 @router.patch(
     "/{device_id}",
     response_model=DeviceRead,
+    dependencies=[Depends(require_admin_write)],
 )
 def update_device(
     device_id: Annotated[
@@ -140,6 +147,7 @@ def update_device(
     "/{device_id}",
     status_code=status.HTTP_204_NO_CONTENT,
     response_class=Response,
+    dependencies=[Depends(require_admin_write)],
 )
 def delete_device(
     device_id: Annotated[
