@@ -225,7 +225,7 @@ homelab-inventory/
 - [x] Initial web dashboard
 - [x] Integration test suite
 - [x] GitHub Actions CI
-- [ ] Web-based device management
+- [x] Web-based device management
 - [ ] Application authentication and authorization
 - [ ] Protected homelab deployment
 - [ ] Prometheus integration
