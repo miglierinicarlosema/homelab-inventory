@@ -1,3 +1,45 @@
+// Authentication
+
+let currentSession = null;
+
+function redirectToLogin() {
+    currentSession = null;
+
+    document.getElementById("inventory-content").hidden = true;
+    document.getElementById("session-info").hidden = true;
+
+    document.getElementById("devices-table").replaceChildren();
+
+    window.location.replace("/ui/login.html");
+}
+
+async function authFetch(url, options = {}) {
+    const method = (options.method || "GET").toUpperCase();
+    const headers = new Headers(options.headers || {});
+
+    if (!["GET", "HEAD", "OPTIONS"].includes(method)) {
+        if (!currentSession) {
+            throw new Error("Sesión no disponible.");
+        }
+
+        headers.set("X-CSRF-Token", currentSession.csrf_token);
+    }
+
+    const response = await fetch(url, {
+        ...options,
+        headers,
+        credentials: "same-origin",
+        cache: "no-store",
+    });
+
+    if (response.status === 401) {
+        redirectToLogin();
+        throw new Error("La sesión ha expirado.");
+    }
+
+    return response;
+}
+
 const API = "/api/v1/devices";
 
 const table = document.getElementById("devices-table");
@@ -55,7 +97,11 @@ function renderDevices(devices) {
         actionGroup.appendChild(editButton);
         actionGroup.appendChild(deleteButton);
 
-        actions.appendChild(actionGroup);
+        if (currentSession?.role === "admin") {
+            actions.appendChild(actionGroup);
+        } else {
+            actions.textContent = "Solo lectura";
+        }
         row.appendChild(actions);
 
         table.appendChild(row);
@@ -93,7 +139,7 @@ async function loadDevices() {
         const devices = [];
 
         for (let offset = 0; ; offset += 100) {
-            const response = await fetch(
+            const response = await authFetch(
                 `${API}?offset=${offset}&limit=100`
             );
 
@@ -125,7 +171,6 @@ async function loadDevices() {
 }
 
 refresh.addEventListener("click", loadDevices);
-loadDevices();
 
 // Device registration
 
@@ -142,6 +187,15 @@ let editingDeviceId = null;
 const dialogTitle = document.getElementById("dialog-title");
 
 function openEditDevice(device) {
+    if (currentSession?.role !== "admin") {
+        return;
+    }
+
+    if (!Number.isSafeInteger(device.id) || device.id <= 0) {
+        message.textContent = "Identificador no válido.";
+        return;
+    }
+
     editingDeviceId = device.id;
 
     deviceForm.reset();
@@ -168,6 +222,10 @@ function openEditDevice(device) {
 }
 
 newDeviceButton.addEventListener("click", () => {
+    if (currentSession?.role !== "admin") {
+        return;
+    }
+
     editingDeviceId = null;
     dialogTitle.textContent = "Registrar equipo";
     deviceForm.reset();
@@ -226,7 +284,7 @@ deviceForm.addEventListener("submit", async (event) => {
             ? `${API}/${editingDeviceId}`
             : API;
 
-        const response = await fetch(url, {
+        const response = await authFetch(url, {
             method: isEditing ? "PATCH" : "POST",
             headers: {
                 "Content-Type": "application/json",
@@ -281,6 +339,10 @@ deviceForm.addEventListener("submit", async (event) => {
 let deletingDevice = false;
 
 async function deleteDevice(device) {
+    if (currentSession?.role !== "admin") {
+        return;
+    }
+
     if (deletingDevice || savingDevice || refresh.disabled) {
         return;
     }
@@ -309,7 +371,7 @@ async function deleteDevice(device) {
     message.textContent = "Eliminando equipo...";
 
     try {
-        const response = await fetch(`${API}/${device.id}`, {
+        const response = await authFetch(`${API}/${device.id}`, {
             method: "DELETE",
         });
 
@@ -339,3 +401,78 @@ async function deleteDevice(device) {
         buttons.forEach(button => button.disabled = false);
     }
 }
+
+
+// Session initialization
+
+async function initializeDashboard() {
+    const logoutButton = document.getElementById("logout-button");
+
+    try {
+        const response = await authFetch("/api/v1/auth/me");
+
+        if (!response.ok) {
+            throw new Error("No se pudo comprobar la sesión.");
+        }
+
+        currentSession = await response.json();
+
+        document.getElementById("current-username").textContent =
+            currentSession.username;
+
+        document.getElementById("current-role").textContent =
+            currentSession.role === "admin"
+                ? "Administrador"
+                : "Solo lectura";
+
+        document.getElementById("session-info").hidden = false;
+        document.getElementById("inventory-content").hidden = false;
+
+        logoutButton.hidden = false;
+
+        newDeviceButton.hidden = currentSession.role !== "admin";
+
+        await loadDevices();
+
+    } catch (error) {
+        status.textContent = "Error de sesión. Recargá la página.";
+        status.className = "status offline";
+    }
+}
+
+document.getElementById("logout-button").addEventListener(
+    "click",
+    async () => {
+        const button = document.getElementById("logout-button");
+
+        if (savingDevice || deletingDevice || button.disabled) {
+            return;
+        }
+
+        button.disabled = true;
+
+        try {
+            const response = await authFetch("/api/v1/auth/logout", {
+                method: "POST",
+            });
+
+            if (response.status !== 204) {
+                throw new Error("No se pudo cerrar la sesión.");
+            }
+
+            redirectToLogin();
+
+        } catch (error) {
+            message.textContent = error.message;
+            button.disabled = false;
+        }
+    }
+);
+
+window.addEventListener("pageshow", (event) => {
+    if (event.persisted) {
+        window.location.reload();
+    }
+});
+
+initializeDashboard();

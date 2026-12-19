@@ -5,8 +5,8 @@
     <meta name="viewport"
           content="width=device-width, initial-scale=1.0">
     <title>Homelab Inventory</title>
-    <link rel="stylesheet" href="css/styles.css">
-    <script src="js/inventory.js" defer></script>
+    <link rel="stylesheet" href="css/styles.css?v=2">
+    <script src="js/inventory.js?v=2" defer></script>
 </head>
 <body>
 
@@ -15,12 +15,25 @@
             <h1>Homelab Inventory</h1>
             <p>Infrastructure Management</p>
         </div>
-        <span id="api-status" class="status">
-            Conectando...
-        </span>
+        <div class="session-actions">
+            <span id="api-status" class="status">
+                Conectando...
+            </span>
+
+            <div id="session-info" hidden>
+                <strong id="current-username"></strong>
+                <span id="current-role"></span>
+            </div>
+
+            <button id="logout-button"
+                    class="button-secondary"
+                    type="button" hidden>
+                Cerrar sesión
+            </button>
+        </div>
     </header>
 
-    <main class="container">
+    <main class="container" id="inventory-content" hidden>
 
         <section class="page-heading">
             <h2>Infraestructura</h2>
@@ -52,7 +65,7 @@
                             class="button-secondary">
                         Actualizar
                     </button>
-                    <button id="new-device-button" type="button">
+                    <button id="new-device-button" type="button" hidden>
                         + Nuevo equipo
                     </button>
                 </div>
