@@ -194,3 +194,56 @@ def test_login_rotates_session(auth_client, auth_user):
         )
 
         assert response.status_code == 401
+
+
+def test_secure_https_session(auth_user, monkeypatch):
+    from app.routers import auth
+
+    origin = "https://homelab.example.com"
+    cookie_name = "__Host-inventory_session"
+
+    monkeypatch.setattr(auth, "APP_ORIGIN", origin)
+    monkeypatch.setattr(auth, "COOKIE_SECURE", True)
+    monkeypatch.setattr(auth, "COOKIE_NAME", cookie_name)
+
+    with TestClient(app, base_url=origin) as client:
+        response = client.post(
+            f"{BASE}/login",
+            headers={"Origin": origin},
+            json={
+                "username": auth_user["username"],
+                "password": PASSWORD,
+            },
+        )
+
+        assert response.status_code == 200
+
+        cookie_header = response.headers["set-cookie"].lower()
+
+        assert cookie_header.startswith(cookie_name.lower() + "=")
+        assert "secure" in cookie_header
+        assert "httponly" in cookie_header
+        assert "samesite=strict" in cookie_header
+        assert "path=/" in cookie_header
+        assert "domain=" not in cookie_header
+
+        csrf = response.json()["csrf_token"]
+
+        assert client.get(f"{BASE}/me").status_code == 200
+
+        insecure = client.get(
+            f"http://homelab.example.com{BASE}/me"
+        )
+
+        assert insecure.status_code == 401
+
+        response = client.post(
+            f"{BASE}/logout",
+            headers={
+                "Origin": origin,
+                "X-CSRF-Token": csrf,
+            },
+        )
+
+        assert response.status_code == 204
+        assert client.get(f"{BASE}/me").status_code == 401

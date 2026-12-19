@@ -15,6 +15,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.dependencies import get_db
+from app.settings import APP_ORIGIN, COOKIE_NAME, COOKIE_SECURE
 from app.rate_limit import LoginRateLimiter
 from app.models.user import User
 from app.security import (
@@ -38,8 +39,7 @@ router = APIRouter(
 
 DatabaseSession = Annotated[Session, Depends(get_db)]
 
-COOKIE_NAME = "inventory_session"
-APP_ORIGIN = "http://localhost:8000"
+
 
 DUMMY_HASH = hash_password(secrets.token_hex(32))
 PASSWORD_SLOTS = BoundedSemaphore(2)
@@ -186,7 +186,7 @@ def login(
         key=COOKIE_NAME,
         value=token,
         httponly=True,
-        secure=False,
+        secure=COOKIE_SECURE,
         samesite="strict",
         max_age=int(SESSION_DURATION.total_seconds()),
         path="/",
@@ -232,7 +232,7 @@ def logout(
         COOKIE_NAME,
         path="/",
         httponly=True,
-        secure=False,
+        secure=COOKIE_SECURE,
         samesite="strict",
     )
 

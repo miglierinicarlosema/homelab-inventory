@@ -20,6 +20,7 @@ services:
   api:
     environment:
       DB_HOST: db
+      APP_ORIGIN: ${APP_ORIGIN:-http://localhost:8000}
       DB_NAME: ${POSTGRES_DB:?required}
       DB_USER: inventory_app
     secrets:
