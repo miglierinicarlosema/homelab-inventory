@@ -1,0 +1,19 @@
+services:
+  test:
+    build:
+      context: .
+      dockerfile: Dockerfile.test
+    profiles:
+      - test
+    environment:
+      DB_HOST: db
+      TEST_COMPOSE_PROJECT: ${COMPOSE_PROJECT_NAME}
+      DB_NAME: ${POSTGRES_DB:?required}
+      DB_USER: inventory_app
+    secrets:
+      - inventory_app_password
+    depends_on:
+      db:
+        condition: service_healthy
+    mem_limit: 256m
+    cpus: 0.5
