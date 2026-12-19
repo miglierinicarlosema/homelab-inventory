@@ -1,0 +1,13 @@
+[Unit]
+Description=Homelab Inventory production database backup
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+User=root
+ExecStart=/usr/local/sbin/homelab-inventory-backup
+UMask=0077
+TimeoutStartSec=10min
+StandardOutput=journal
+StandardError=journal
