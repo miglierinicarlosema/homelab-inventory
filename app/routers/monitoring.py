@@ -1,7 +1,9 @@
+from typing import Literal
+
 from fastapi import APIRouter, Depends, HTTPException
 
 from app.access import get_authenticated_session
-from app import monitoring
+from app import monitoring, history
 
 
 router = APIRouter(
@@ -53,5 +55,26 @@ def list_monitored_containers():
         raise HTTPException(
             status_code=503,
             detail="Container monitoring unavailable",
+            headers={"Cache-Control": "no-store"},
+        ) from exc
+
+
+@router.get("/history")
+def historical_metrics(
+    period: Literal["1h", "6h", "24h", "7d"] = "1h",
+):
+    if not monitoring.MONITORING_ENABLED:
+        return {
+            "status": "disabled",
+            "series": {},
+        }
+
+    try:
+        return history.get_history(period)
+
+    except monitoring.MonitoringError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Historical monitoring unavailable",
             headers={"Cache-Control": "no-store"},
         ) from exc

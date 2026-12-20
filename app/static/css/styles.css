@@ -460,3 +460,49 @@ button:disabled {
     overflow-wrap: anywhere;
     line-height: 1.8;
 }
+
+
+/* Historical monitoring */
+
+#history-panel {
+    margin-top: 24px;
+}
+
+#history-content[hidden] {
+    display: none;
+}
+
+.history-controls {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.history-controls select {
+    color: #e2e8f0;
+    background: #111827;
+    border: 1px solid #334155;
+    border-radius: 7px;
+    padding: 9px 12px;
+}
+
+.history-legend {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 24px;
+    font-size: 0.9rem;
+    margin: 20px 0 12px;
+}
+
+#history-chart {
+    display: block;
+    width: 100%;
+    height: 280px;
+    margin-bottom: 24px;
+}
+
+#history-statistics td {
+    font-variant-numeric: tabular-nums;
+}

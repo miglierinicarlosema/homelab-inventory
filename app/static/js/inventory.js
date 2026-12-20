@@ -673,7 +673,8 @@ async function initializeDashboard() {
 
         await loadDevices();
         await loadMonitoring();
-        void loadContainerMonitoring();
+        await loadContainerMonitoring();
+        void loadHistory();
 
     } catch (error) {
         status.textContent = "Error de sesión. Recargá la página.";
@@ -877,5 +878,283 @@ assistantButton.addEventListener(
     "click",
     analyzeInfrastructure
 );
+
+
+// Historical infrastructure monitoring
+
+const historyPeriod = document.getElementById("history-period");
+const historyRefresh = document.getElementById("history-refresh");
+const historyMessage = document.getElementById("history-message");
+const historyContent = document.getElementById("history-content");
+const historyChart = document.getElementById("history-chart");
+const historyStatistics = document.getElementById("history-statistics");
+
+const historicalMetrics = [
+    { key: "cpu_percent", label: "CPU", color: "#60a5fa" },
+    { key: "memory_percent", label: "RAM", color: "#c084fc" },
+    { key: "disk_percent", label: "Disco", color: "#4ade80" }
+];
+
+let currentHistory = null;
+
+
+function historyPercent(value) {
+    return Number.isFinite(value)
+        ? `${value.toFixed(1)}%`
+        : "—";
+}
+
+
+function renderHistoryStatistics(data) {
+    historyStatistics.replaceChildren();
+
+    for (const metric of historicalMetrics) {
+        const series = data.series[metric.key];
+        const stats = series?.statistics || {};
+
+        const row = document.createElement("tr");
+
+        const values = [
+            metric.label,
+            historyPercent(stats.min),
+            historyPercent(stats.max),
+            historyPercent(stats.avg),
+            `${stats.samples ?? 0}/${series?.points?.length ?? 0}`
+        ];
+
+        for (const value of values) {
+            const cell = document.createElement("td");
+            cell.textContent = value;
+            row.appendChild(cell);
+        }
+
+        historyStatistics.appendChild(row);
+    }
+}
+
+
+function drawHistoryChart() {
+    if (!currentHistory || historyContent.hidden) {
+        return;
+    }
+
+    const data = currentHistory;
+    const width = historyChart.clientWidth;
+    const height = historyChart.clientHeight;
+
+    if (width < 100 || height < 100) {
+        return;
+    }
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    historyChart.width = Math.round(width * dpr);
+    historyChart.height = Math.round(height * dpr);
+
+    const ctx = historyChart.getContext("2d");
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+
+    const left = 44;
+    const right = 16;
+    const top = 12;
+    const bottom = 34;
+
+    const plotWidth = width - left - right;
+    const plotHeight = height - top - bottom;
+
+    const x = timestamp =>
+        left + (
+            (timestamp - data.start)
+            / (data.end - data.start)
+        ) * plotWidth;
+
+    const y = value =>
+        top + (1 - value / 100) * plotHeight;
+
+    ctx.font = "11px sans-serif";
+    ctx.textBaseline = "middle";
+
+    // Horizontal grid and percentage axis
+
+    for (let value = 0; value <= 100; value += 25) {
+        const py = y(value);
+
+        ctx.strokeStyle = "#334155";
+        ctx.lineWidth = 1;
+
+        ctx.beginPath();
+        ctx.moveTo(left, py);
+        ctx.lineTo(width - right, py);
+        ctx.stroke();
+
+        ctx.fillStyle = "#94a3b8";
+        ctx.textAlign = "right";
+        ctx.fillText(`${value}%`, left - 7, py);
+    }
+
+    // Time axis
+
+    const ticks = width < 500 ? 2 : 4;
+
+    const formatter = new Intl.DateTimeFormat(
+        "es-AR",
+        data.period === "7d"
+            ? { day: "2-digit", month: "2-digit" }
+            : { hour: "2-digit", minute: "2-digit" }
+    );
+
+    for (let i = 0; i <= ticks; i++) {
+        const timestamp = data.start
+            + (data.end - data.start) * i / ticks;
+
+        ctx.fillStyle = "#94a3b8";
+
+        ctx.textAlign = i === 0
+            ? "left"
+            : i === ticks ? "right" : "center";
+
+        ctx.fillText(
+            formatter.format(new Date(timestamp * 1000)),
+            x(timestamp),
+            height - 14
+        );
+    }
+
+    // Metric lines
+
+    for (const metric of historicalMetrics) {
+        const points = data.series[metric.key]?.points || [];
+
+        ctx.strokeStyle = metric.color;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+
+        let connected = false;
+
+        for (const point of points) {
+            const valid = Number.isFinite(point.value)
+                && point.value >= 0
+                && point.value <= 100;
+
+            if (!valid) {
+                connected = false;
+                continue;
+            }
+
+            if (connected) {
+                ctx.lineTo(x(point.timestamp), y(point.value));
+            } else {
+                ctx.moveTo(x(point.timestamp), y(point.value));
+            }
+
+            connected = true;
+        }
+
+        ctx.stroke();
+
+        ctx.fillStyle = metric.color;
+
+        for (const point of points) {
+            if (
+                !Number.isFinite(point.value)
+                || point.value < 0
+                || point.value > 100
+            ) {
+                continue;
+            }
+
+            ctx.beginPath();
+            ctx.arc(
+                x(point.timestamp),
+                y(point.value),
+                1.7,
+                0,
+                Math.PI * 2
+            );
+            ctx.fill();
+        }
+    }
+}
+
+
+async function loadHistory() {
+    if (!currentSession || historyRefresh.disabled) {
+        return;
+    }
+
+    const session = currentSession;
+    const period = historyPeriod.value;
+
+    historyRefresh.disabled = true;
+    historyPeriod.disabled = true;
+
+    currentHistory = null;
+    historyContent.hidden = true;
+
+    historyMessage.textContent =
+        "Consultando métricas históricas...";
+
+    try {
+        const response = await authFetch(
+            "/api/v1/monitoring/history?period="
+            + encodeURIComponent(period)
+        );
+
+        if (!response.ok) {
+            throw new Error("History unavailable");
+        }
+
+        const data = await response.json();
+
+        if (currentSession !== session) {
+            return;
+        }
+
+        if (data.status === "disabled") {
+            historyMessage.textContent =
+                "Monitoreo histórico deshabilitado en este entorno.";
+            return;
+        }
+
+        if (
+            data.status !== "ok"
+            || !data.series
+            || !Number.isFinite(data.start)
+            || !Number.isFinite(data.end)
+            || data.end <= data.start
+        ) {
+            throw new Error("Invalid history");
+        }
+
+        currentHistory = data;
+
+        renderHistoryStatistics(data);
+
+        historyContent.hidden = false;
+
+        drawHistoryChart();
+
+        historyMessage.textContent =
+            `Prometheus · Intervalo: ${data.step_seconds} s`
+            + " · Estadísticas de las muestras disponibles";
+
+    } catch (error) {
+        if (currentSession === session) {
+            historyMessage.textContent =
+                "No se pudieron obtener las métricas históricas.";
+        }
+
+    } finally {
+        historyRefresh.disabled = false;
+        historyPeriod.disabled = false;
+    }
+}
+
+historyRefresh.addEventListener("click", loadHistory);
+historyPeriod.addEventListener("change", loadHistory);
+
+window.addEventListener("resize", drawHistoryChart);
 
 initializeDashboard();
