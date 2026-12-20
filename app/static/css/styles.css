@@ -414,3 +414,49 @@ button:disabled {
 #containers-panel {
     margin-top: 24px;
 }
+
+
+/* AI infrastructure assistant */
+
+#assistant-panel {
+    margin-top: 24px;
+}
+
+#assistant-panel[hidden],
+#assistant-result[hidden],
+#assistant-references[hidden] {
+    display: none;
+}
+
+.assistant-description {
+    font-size: 0.9rem;
+    opacity: 0.75;
+    line-height: 1.6;
+}
+
+#assistant-result {
+    background: #111827;
+    border: 1px solid #334155;
+    border-radius: 10px;
+    padding: 20px;
+    margin: 16px 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font: inherit;
+    line-height: 1.7;
+    max-height: 500px;
+    overflow-y: auto;
+}
+
+#assistant-references {
+    background: #111827;
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 16px;
+}
+
+#assistant-reference-list {
+    padding-left: 24px;
+    overflow-wrap: anywhere;
+    line-height: 1.8;
+}

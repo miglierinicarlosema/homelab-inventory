@@ -669,6 +669,7 @@ async function initializeDashboard() {
         logoutButton.hidden = false;
 
         newDeviceButton.hidden = currentSession.role !== "admin";
+        assistantPanel.hidden = currentSession.role !== "admin";
 
         await loadDevices();
         await loadMonitoring();
@@ -714,5 +715,167 @@ window.addEventListener("pageshow", (event) => {
         window.location.reload();
     }
 });
+
+
+// AI infrastructure assistant
+
+const assistantPanel = document.getElementById(
+    "assistant-panel"
+);
+
+const assistantButton = document.getElementById(
+    "assistant-analyze"
+);
+
+const assistantMessage = document.getElementById(
+    "assistant-message"
+);
+
+const assistantResult = document.getElementById(
+    "assistant-result"
+);
+
+const assistantReferences = document.getElementById(
+    "assistant-references"
+);
+
+const assistantReferenceList = document.getElementById(
+    "assistant-reference-list"
+);
+
+
+async function analyzeInfrastructure() {
+    if (
+        currentSession?.role !== "admin"
+        || assistantButton.disabled
+    ) {
+        return;
+    }
+
+    const confirmed = window.confirm(
+        "Se enviarán métricas de CPU, RAM, disco, "
+        + "uptime y contenedores sin nombres ni IP "
+        + "al servicio externo del CCAD. "
+        + "¿Deseás continuar?"
+    );
+
+    if (!confirmed) {
+        return;
+    }
+
+    const session = currentSession;
+
+    assistantButton.disabled = true;
+    assistantButton.textContent = "Analizando...";
+
+    assistantMessage.textContent =
+        "Consultando el modelo de inteligencia artificial...";
+
+    assistantResult.hidden = true;
+    assistantResult.textContent = "";
+
+    assistantReferences.hidden = true;
+    assistantReferenceList.replaceChildren();
+
+    try {
+        const response = await authFetch(
+            "/api/v1/assistant/diagnose",
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    confirm_external_processing: true
+                })
+            }
+        );
+
+        if (currentSession !== session) {
+            return;
+        }
+
+        if (response.status === 429) {
+            const retry = Number(
+                response.headers.get("Retry-After")
+            );
+
+            assistantMessage.textContent =
+                Number.isFinite(retry) && retry > 0
+                    ? `Esperá ${retry} segundos para volver a consultar.`
+                    : "Ya hay un diagnóstico en ejecución.";
+
+            return;
+        }
+
+        if (response.status === 503) {
+            assistantMessage.textContent =
+                "El asistente no está habilitado "
+                + "o no se encuentra disponible.";
+
+            return;
+        }
+
+        if (response.status === 403) {
+            assistantMessage.textContent =
+                "No tenés permisos para realizar esta consulta.";
+
+            return;
+        }
+
+        if (!response.ok) {
+            throw new Error("Diagnosis unavailable");
+        }
+
+        const data = await response.json();
+
+        if (currentSession !== session) {
+            return;
+        }
+
+        if (typeof data.diagnosis !== "string") {
+            throw new Error("Invalid diagnosis");
+        }
+
+        assistantResult.textContent = data.diagnosis;
+        assistantResult.hidden = false;
+
+        const references = data.container_references;
+
+        if (Array.isArray(references)) {
+            for (const item of references) {
+                const entry = document.createElement("li");
+
+                entry.textContent =
+                    `${item.reference}: ${item.name}`;
+
+                assistantReferenceList.appendChild(entry);
+            }
+
+            assistantReferences.hidden =
+                references.length === 0;
+        }
+
+        assistantMessage.textContent =
+            "Diagnóstico generado · " + data.model
+            + " · " + new Date().toLocaleTimeString("es-AR");
+
+    } catch (error) {
+        if (currentSession === session) {
+            assistantMessage.textContent =
+                "No se pudo obtener el diagnóstico.";
+        }
+
+    } finally {
+        assistantButton.disabled = false;
+        assistantButton.textContent =
+            "Analizar infraestructura";
+    }
+}
+
+assistantButton.addEventListener(
+    "click",
+    analyzeInfrastructure
+);
 
 initializeDashboard();

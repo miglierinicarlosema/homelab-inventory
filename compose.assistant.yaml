@@ -1,0 +1,10 @@
+services:
+  api:
+    environment:
+      ASSISTANT_ENABLED: "true"
+    secrets:
+      - ccad_api_key
+
+secrets:
+  ccad_api_key:
+    file: /etc/homelab-inventory/secrets/ccad_api_key

@@ -9,6 +9,7 @@ from app.database import engine
 from app.routers.devices import router as devices_router
 from app.routers.auth import router as auth_router
 from app.routers.monitoring import router as monitoring_router
+from app.routers.assistant import router as assistant_router
 
 app = FastAPI(
     title="Homelab Inventory",
@@ -53,6 +54,7 @@ def ready():
 app.include_router(devices_router)
 app.include_router(auth_router)
 app.include_router(monitoring_router)
+app.include_router(assistant_router)
 
 
 app.mount(

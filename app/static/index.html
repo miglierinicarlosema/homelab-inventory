@@ -5,8 +5,8 @@
     <meta name="viewport"
           content="width=device-width, initial-scale=1.0">
     <title>Homelab Inventory</title>
-    <link rel="stylesheet" href="css/styles.css?v=4">
-    <script src="js/inventory.js?v=4" defer></script>
+    <link rel="stylesheet" href="css/styles.css?v=5">
+    <script src="js/inventory.js?v=5" defer></script>
 </head>
 <body>
 
@@ -172,6 +172,37 @@
                     <tbody id="containers-table"></tbody>
                 </table>
             </div>
+        </section>
+
+
+        <section class="panel" id="assistant-panel" hidden>
+            <div class="panel-heading">
+                <h2>Asistente de infraestructura</h2>
+                <button id="assistant-analyze" type="button">
+                    Analizar infraestructura
+                </button>
+            </div>
+
+            <p class="assistant-description">
+                Diagnóstico de solo lectura mediante Qwen4-35B y CCAD.
+                Se enviarán métricas sin nombres ni direcciones IP.
+            </p>
+
+            <p id="assistant-message" role="status">
+                Listo para solicitar un diagnóstico.
+            </p>
+
+            <pre id="assistant-result" hidden></pre>
+
+            <div id="assistant-references" hidden>
+                <h3>Referencias de contenedores</h3>
+                <ul id="assistant-reference-list"></ul>
+            </div>
+
+            <p class="assistant-description">
+                Las recomendaciones de IA pueden contener errores.
+                Verificá los resultados antes de realizar cambios.
+            </p>
         </section>
 
     </main>
