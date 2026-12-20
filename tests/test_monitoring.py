@@ -37,13 +37,19 @@ def test_monitoring_online(request, fixture, monkeypatch):
         "uptime_hours": 2.24,
     }
 
-    monkeypatch.setattr(monitoring, "query_metric", metrics.get)
+    monkeypatch.setattr(
+        monitoring, "query_metric",
+        lambda name, hostname: metrics[name],
+    )
 
     response = client.get(ENDPOINT)
 
     assert response.status_code == 200
 
-    host = response.json()["hosts"][0]
+    hosts = response.json()["hosts"]
+    assert len(hosts) == 2
+    assert hosts[1]["hostname"] == "carlos-a520m-k-v2"
+    host = hosts[0]
 
     assert host["hostname"] == "homelab-01"
     assert host["status"] == "online"
@@ -58,7 +64,7 @@ def test_monitoring_online(request, fixture, monkeypatch):
     [(0, "offline"), (None, "unknown")],
 )
 def test_host_unavailable(monkeypatch, availability, expected):
-    def query(name):
+    def query(name, hostname):
         assert name == "up"
         return availability
 
@@ -79,9 +85,53 @@ def test_prometheus_unavailable(client, monkeypatch):
     def unavailable(name):
         raise monitoring.MonitoringError("Connection failed")
 
-    monkeypatch.setattr(monitoring, "get_host_metrics", unavailable_call := lambda: unavailable("up"))
+    monkeypatch.setattr(monitoring, "get_host_metrics", lambda hostname: unavailable("up"))
 
     response = client.get(ENDPOINT)
 
     assert response.status_code == 503
     assert client.get("/ready").status_code == 200
+
+
+def test_multiple_hosts_independent(client, monkeypatch):
+    monkeypatch.setattr(monitoring, "MONITORING_ENABLED", True)
+
+    def query(name, hostname):
+        if hostname == "carlos-a520m-k-v2":
+            assert name == "up"
+            return 0
+
+        return 1 if name == "up" else 25.0
+
+    monkeypatch.setattr(monitoring, "query_metric", query)
+
+    response = client.get(ENDPOINT)
+    assert response.status_code == 200
+
+    hosts = {
+        host["hostname"]: host
+        for host in response.json()["hosts"]
+    }
+
+    assert hosts["homelab-01"]["status"] == "online"
+    assert hosts["homelab-01"]["cpu_percent"] == 25.0
+
+    assert hosts["carlos-a520m-k-v2"]["status"] == "offline"
+    assert hosts["carlos-a520m-k-v2"]["cpu_percent"] is None
+
+
+def test_unknown_monitoring_host():
+    with pytest.raises(ValueError):
+        monitoring.queries_for_host("unknown-host")
+
+
+def test_host_queries_are_isolated():
+    for hostname in monitoring.HOST_SELECTORS:
+        queries = monitoring.queries_for_host(hostname)
+
+        for query in queries.values():
+            assert f'job="{hostname}"' in query
+
+            for other in monitoring.HOST_SELECTORS:
+                if other != hostname:
+                    assert f'job="{other}"' not in query

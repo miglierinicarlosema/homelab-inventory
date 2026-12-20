@@ -16,23 +16,38 @@ PROMETHEUS_PORT = 9090
 TIMEOUT = 2
 MAX_RESPONSE_BYTES = 65536
 
-SELECTOR = 'job="homelab-01"'
+DEFAULT_HOST = "homelab-01"
 
-QUERIES = {
-    "up": f'up{{{SELECTOR}}}',
-
-    "cpu_percent":
-        f'100 * (1 - avg(rate(node_cpu_seconds_total{{{SELECTOR},mode="idle"}}[5m])))',
-
-    "memory_percent":
-        f'100 * (1 - node_memory_MemAvailable_bytes{{{SELECTOR}}} / node_memory_MemTotal_bytes{{{SELECTOR}}})',
-
-    "disk_percent":
-        f'100 * (1 - node_filesystem_free_bytes{{{SELECTOR},mountpoint="/"}} / node_filesystem_size_bytes{{{SELECTOR},mountpoint="/"}})',
-
-    "uptime_hours":
-        f'(time() - node_boot_time_seconds{{{SELECTOR}}}) / 3600',
+HOST_SELECTORS = {
+    "homelab-01": 'job="homelab-01"',
+    "carlos-a520m-k-v2": 'job="carlos-a520m-k-v2"',
 }
+
+
+def queries_for_host(hostname: str) -> dict:
+    if hostname not in HOST_SELECTORS:
+        raise ValueError("Unknown monitoring host")
+
+    selector = HOST_SELECTORS[hostname]
+
+    return {
+        "up": f'up{{{selector}}}',
+
+        "cpu_percent":
+            f'100 * (1 - avg(rate(node_cpu_seconds_total{{{selector},mode="idle"}}[5m])))',
+
+        "memory_percent":
+            f'100 * (1 - node_memory_MemAvailable_bytes{{{selector}}} / node_memory_MemTotal_bytes{{{selector}}})',
+
+        "disk_percent":
+            f'100 * (1 - node_filesystem_free_bytes{{{selector},mountpoint="/"}} / node_filesystem_size_bytes{{{selector},mountpoint="/"}})',
+
+        "uptime_hours":
+            f'(time() - node_boot_time_seconds{{{selector}}}) / 3600',
+    }
+
+SELECTOR = HOST_SELECTORS[DEFAULT_HOST]
+QUERIES = queries_for_host(DEFAULT_HOST)
 
 
 class MonitoringError(Exception):
@@ -123,15 +138,22 @@ def scalar_value(results: list) -> float | None:
     return sample_value(results[0])
 
 
-def query_metric(name: str) -> float | None:
-    return scalar_value(query_vector(QUERIES[name]))
+def query_metric(
+    name: str,
+    hostname: str = DEFAULT_HOST,
+) -> float | None:
+    queries = queries_for_host(hostname)
+    return scalar_value(query_vector(queries[name]))
 
 
-def get_host_metrics() -> dict:
-    availability = query_metric("up")
+def get_host_metrics(
+    hostname: str = DEFAULT_HOST,
+) -> dict:
+    queries = queries_for_host(hostname)
+    availability = query_metric("up", hostname)
 
     result = {
-        "hostname": "homelab-01",
+        "hostname": hostname,
         "status": (
             "online" if availability == 1
             else "offline" if availability == 0
@@ -144,11 +166,18 @@ def get_host_metrics() -> dict:
     }
 
     if availability == 1:
-        for name in QUERIES:
+        for name in queries:
             if name != "up":
-                result[name] = query_metric(name)
+                result[name] = query_metric(name, hostname)
 
     return result
+
+
+def get_all_host_metrics() -> list:
+    return [
+        get_host_metrics(hostname)
+        for hostname in HOST_SELECTORS
+    ]
 
 
 CADVISOR_SELECTOR = (

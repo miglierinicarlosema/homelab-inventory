@@ -418,24 +418,47 @@ const monitoringHost = document.getElementById(
     "monitoring-host"
 );
 
-function renderMonitoringMetric(name, value) {
-    const element = document.getElementById(
-        `monitoring-${name}`
-    );
-
-    const bar = document.getElementById(
-        `monitoring-${name}-bar`
-    );
+function renderMonitoringMetric(card, name, value) {
+    const element = card.querySelector(`[data-field="${name}"]`);
+    const bar = card.querySelector(`[data-field="${name}-bar"]`);
 
     const valid = Number.isFinite(value)
         && value >= 0 && value <= 100;
 
-    element.textContent = valid
-        ? `${value.toFixed(1)}%`
-        : "—";
-
+    element.textContent = valid ? `${value.toFixed(1)}%` : "—";
     bar.hidden = !valid;
     bar.value = valid ? value : 0;
+}
+
+function renderMonitoredHost(host) {
+    const template = document.getElementById("monitoring-host-template");
+    const card = template.content.cloneNode(true);
+
+    card.querySelector('[data-field="hostname"]').textContent =
+        host.hostname;
+
+    const status = card.querySelector('[data-field="status"]');
+
+    if (host.status === "online") {
+        status.textContent = "Online";
+        status.classList.add("online");
+    } else if (host.status === "offline") {
+        status.textContent = "Offline";
+        status.classList.add("offline");
+    } else {
+        status.textContent = "Desconocido";
+    }
+
+    renderMonitoringMetric(card, "cpu", host.cpu_percent);
+    renderMonitoringMetric(card, "memory", host.memory_percent);
+    renderMonitoringMetric(card, "disk", host.disk_percent);
+
+    card.querySelector('[data-field="uptime"]').textContent =
+        Number.isFinite(host.uptime_hours)
+            ? `${host.uptime_hours.toFixed(2)} h`
+            : "—";
+
+    return card;
 }
 
 async function loadMonitoring() {
@@ -470,46 +493,20 @@ async function loadMonitoring() {
             return;
         }
 
-        const host = result.hosts?.[0];
-
-        if (!host) {
+        if (!Array.isArray(result.hosts) || !result.hosts.length) {
             monitoringMessage.textContent =
                 "No hay equipos monitorizados.";
             return;
         }
 
-        document.getElementById(
-            "monitoring-hostname"
-        ).textContent = host.hostname;
+        monitoringHost.replaceChildren();
 
-        const hostStatus = document.getElementById(
-            "monitoring-status"
-        );
-
-        hostStatus.className = "status";
-
-        if (host.status === "online") {
-            hostStatus.textContent = "Online";
-            hostStatus.classList.add("online");
-        } else if (host.status === "offline") {
-            hostStatus.textContent = "Offline";
-            hostStatus.classList.add("offline");
-        } else {
-            hostStatus.textContent = "Desconocido";
+        for (const host of result.hosts) {
+            monitoringHost.appendChild(renderMonitoredHost(host));
         }
 
-        renderMonitoringMetric("cpu", host.cpu_percent);
-        renderMonitoringMetric("memory", host.memory_percent);
-        renderMonitoringMetric("disk", host.disk_percent);
-
-        document.getElementById(
-            "monitoring-uptime"
-        ).textContent = Number.isFinite(host.uptime_hours)
-            ? `${host.uptime_hours.toFixed(2)} h`
-            : "—";
-
         monitoringMessage.textContent =
-            "Prometheus · Actualizado: " +
+            `${result.hosts.length} equipos monitorizados · Prometheus · ` +
             new Date().toLocaleTimeString("es-AR");
 
         monitoringHost.hidden = false;
@@ -882,6 +879,7 @@ assistantButton.addEventListener(
 
 // Historical infrastructure monitoring
 
+const historyHost = document.getElementById("history-host");
 const historyPeriod = document.getElementById("history-period");
 const historyRefresh = document.getElementById("history-refresh");
 const historyMessage = document.getElementById("history-message");
@@ -1086,9 +1084,11 @@ async function loadHistory() {
 
     const session = currentSession;
     const period = historyPeriod.value;
+    const hostname = historyHost.value;
 
     historyRefresh.disabled = true;
     historyPeriod.disabled = true;
+    historyHost.disabled = true;
 
     currentHistory = null;
     historyContent.hidden = true;
@@ -1100,6 +1100,7 @@ async function loadHistory() {
         const response = await authFetch(
             "/api/v1/monitoring/history?period="
             + encodeURIComponent(period)
+            + "&hostname=" + encodeURIComponent(hostname)
         );
 
         if (!response.ok) {
@@ -1120,6 +1121,7 @@ async function loadHistory() {
 
         if (
             data.status !== "ok"
+            || data.hostname !== hostname
             || !data.series
             || !Number.isFinite(data.start)
             || !Number.isFinite(data.end)
@@ -1149,11 +1151,13 @@ async function loadHistory() {
     } finally {
         historyRefresh.disabled = false;
         historyPeriod.disabled = false;
+        historyHost.disabled = false;
     }
 }
 
 historyRefresh.addEventListener("click", loadHistory);
 historyPeriod.addEventListener("change", loadHistory);
+historyHost.addEventListener("change", loadHistory);
 
 window.addEventListener("resize", drawHistoryChart);
 

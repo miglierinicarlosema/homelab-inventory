@@ -209,7 +209,7 @@ def test_history_authenticated(
     assert response.json()["period"] == "24h"
     assert response.headers["Cache-Control"] == "no-store"
 
-    backend.assert_called_once_with("24h")
+    backend.assert_called_once_with("24h", "homelab-01")
 
 
 def test_invalid_period(client):
@@ -238,3 +238,57 @@ def test_history_unavailable(client, monkeypatch):
 
     assert response.status_code == 503
     assert "Internal error" not in response.text
+
+
+def test_history_second_host(client, monkeypatch):
+    monkeypatch.setattr(monitoring, "MONITORING_ENABLED", True)
+
+    backend = Mock(return_value={
+        "status": "ok",
+        "hostname": "carlos-a520m-k-v2",
+        "series": {},
+    })
+
+    monkeypatch.setattr(history, "get_history", backend)
+
+    response = client.get(ENDPOINT, params={
+        "period": "6h",
+        "hostname": "carlos-a520m-k-v2",
+    })
+
+    assert response.status_code == 200
+    backend.assert_called_once_with(
+        "6h", "carlos-a520m-k-v2"
+    )
+
+
+def test_history_unknown_host(client):
+    response = client.get(ENDPOINT, params={
+        "hostname": "unknown-host",
+    })
+
+    assert response.status_code == 422
+
+
+def test_history_host_query_isolation(prometheus_connection):
+    response = prometheus_connection.getresponse.return_value
+    response.status = 200
+    response.read.return_value = json.dumps({
+        "status": "success",
+        "data": {
+            "resultType": "matrix",
+            "result": [],
+        },
+    }).encode()
+
+    history.query_range(
+        "cpu_percent", 60, 180, 60,
+        "carlos-a520m-k-v2",
+    )
+
+    args = prometheus_connection.request.call_args.args
+    query = parse_qs(urlsplit(args[1]).query)["query"][0]
+
+    assert 'job="carlos-a520m-k-v2"' in query
+    assert 'up{job="carlos-a520m-k-v2"}' in query
+    assert 'job="homelab-01"' not in query

@@ -399,11 +399,11 @@ button:disabled {
     accent-color: #60a5fa;
 }
 
-#monitoring-memory-bar {
+[data-field="memory-bar"] {
     accent-color: #c084fc;
 }
 
-#monitoring-disk-bar {
+[data-field="disk-bar"] {
     accent-color: #4ade80;
 }
 
@@ -505,4 +505,10 @@ button:disabled {
 
 #history-statistics td {
     font-variant-numeric: tabular-nums;
+}
+
+.monitoring-host-card + .monitoring-host-card {
+    margin-top: 24px;
+    padding-top: 12px;
+    border-top: 1px solid #334155;
 }

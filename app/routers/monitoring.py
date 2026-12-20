@@ -22,11 +22,11 @@ def list_monitored_hosts():
         }
 
     try:
-        host = monitoring.get_host_metrics()
+        hosts = monitoring.get_all_host_metrics()
 
         return {
             "status": "ok",
-            "hosts": [host],
+            "hosts": hosts,
         }
 
     except monitoring.MonitoringError as exc:
@@ -62,6 +62,7 @@ def list_monitored_containers():
 @router.get("/history")
 def historical_metrics(
     period: Literal["1h", "6h", "24h", "7d"] = "1h",
+    hostname: Literal["homelab-01", "carlos-a520m-k-v2"] = "homelab-01",
 ):
     if not monitoring.MONITORING_ENABLED:
         return {
@@ -70,7 +71,7 @@ def historical_metrics(
         }
 
     try:
-        return history.get_history(period)
+        return history.get_history(period, hostname)
 
     except monitoring.MonitoringError as exc:
         raise HTTPException(

@@ -24,10 +24,15 @@ METRICS = (
 MAX_POINTS = 169
 
 
-def query_range(metric, start, end, step):
+def query_range(
+    metric, start, end, step,
+    hostname=monitoring.DEFAULT_HOST,
+):
+    queries = monitoring.queries_for_host(hostname)
+    selector = monitoring.HOST_SELECTORS[hostname]
     query = (
-        f'({monitoring.QUERIES[metric]}) '
-        f'and on() (up{{{monitoring.SELECTOR}}} == 1)'
+        f'({queries[metric]}) '
+        f'and on() (up{{{selector}}} == 1)'
     )
 
     params = urlencode({
@@ -178,7 +183,8 @@ def build_series(samples, start, end, step):
     }
 
 
-def get_history(period):
+def get_history(period, hostname=monitoring.DEFAULT_HOST):
+    monitoring.queries_for_host(hostname)
     duration, step = PERIODS[period]
 
     end = int(time.time()) // 60 * 60
@@ -188,7 +194,7 @@ def get_history(period):
 
     for metric in METRICS:
         samples = query_range(
-            metric, start, end, step
+            metric, start, end, step, hostname
         )
 
         series[metric] = build_series(
@@ -197,7 +203,7 @@ def get_history(period):
 
     return {
         "status": "ok",
-        "hostname": "homelab-01",
+        "hostname": hostname,
         "period": period,
         "start": start,
         "end": end,

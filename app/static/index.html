@@ -5,8 +5,8 @@
     <meta name="viewport"
           content="width=device-width, initial-scale=1.0">
     <title>Homelab Inventory</title>
-    <link rel="stylesheet" href="css/styles.css?v=6">
-    <script src="js/inventory.js?v=6" defer></script>
+    <link rel="stylesheet" href="css/styles.css?v=7">
+    <script src="js/inventory.js?v=7" defer></script>
 </head>
 <body>
 
@@ -106,47 +106,53 @@
                 Consultando Prometheus...
             </p>
 
-            <div id="monitoring-host" hidden>
+            <div id="monitoring-host" hidden></div>
+
+            <template id="monitoring-host-template">
+                <div class="monitoring-host-card">
                 <div class="monitoring-header">
-                    <h3 id="monitoring-hostname"></h3>
-                    <span id="monitoring-status"
+                    <h3 data-field="hostname"></h3>
+                    <span data-field="status"
                           class="status"></span>
                 </div>
 
                 <div class="monitoring-grid">
                     <article class="monitoring-metric">
                         <span>CPU utilizada</span>
-                        <strong id="monitoring-cpu">—</strong>
-                        <progress id="monitoring-cpu-bar"
+                        <strong data-field="cpu">—</strong>
+                        <progress data-field="cpu-bar"
                                   max="100"></progress>
                     </article>
 
                     <article class="monitoring-metric">
                         <span>RAM utilizada</span>
-                        <strong id="monitoring-memory">—</strong>
-                        <progress id="monitoring-memory-bar"
+                        <strong data-field="memory">—</strong>
+                        <progress data-field="memory-bar"
                                   max="100"></progress>
                     </article>
 
                     <article class="monitoring-metric">
                         <span>Disco utilizado</span>
-                        <strong id="monitoring-disk">—</strong>
-                        <progress id="monitoring-disk-bar"
+                        <strong data-field="disk">—</strong>
+                        <progress data-field="disk-bar"
                                   max="100"></progress>
                     </article>
 
                     <article class="monitoring-metric">
                         <span>Tiempo de actividad</span>
-                        <strong id="monitoring-uptime">—</strong>
+                        <strong data-field="uptime">—</strong>
                     </article>
                 </div>
-            </div>
+
+                </div>
+            </template>
+
         </section>
 
 
         <section class="panel" id="containers-panel">
             <div class="panel-heading">
-                <h2>Contenedores Docker</h2>
+                <h2>Contenedores Docker · homelab-01</h2>
                 <button id="containers-refresh"
                         class="button-secondary" type="button">
                     Actualizar
@@ -181,6 +187,12 @@
                 <h2>Historial de infraestructura</h2>
 
                 <div class="history-controls">
+                    <select id="history-host"
+                            aria-label="Equipo monitorizado">
+                        <option value="homelab-01">homelab-01 (Acer)</option>
+                        <option value="carlos-a520m-k-v2">Ryzen</option>
+                    </select>
+
                     <select id="history-period"
                             aria-label="Período del historial">
                         <option value="1h">Última hora</option>
@@ -232,7 +244,7 @@
 
         <section class="panel" id="assistant-panel" hidden>
             <div class="panel-heading">
-                <h2>Asistente de infraestructura</h2>
+                <h2>Asistente de infraestructura · homelab-01</h2>
                 <button id="assistant-analyze" type="button">
                     Analizar infraestructura
                 </button>
