@@ -5,8 +5,8 @@
     <meta name="viewport"
           content="width=device-width, initial-scale=1.0">
     <title>Homelab Inventory</title>
-    <link rel="stylesheet" href="css/styles.css?v=7">
-    <script src="js/inventory.js?v=7" defer></script>
+    <link rel="stylesheet" href="css/styles.css?v=8">
+    <script src="js/inventory.js?v=8" defer></script>
 </head>
 <body>
 
@@ -181,6 +181,59 @@
         </section>
 
 
+
+        <section class="panel" id="alerts-panel">
+            <div class="panel-heading">
+                <h2>Alertas de infraestructura</h2>
+                <button id="alerts-refresh"
+                        class="button-secondary" type="button">
+                    Actualizar
+                </button>
+            </div>
+
+            <p id="alerts-message" role="status">
+                Consultando alertas de Prometheus...
+            </p>
+
+            <div id="alerts-content" hidden>
+                <div class="alerts-grid">
+                    <article class="alerts-card">
+                        <span>Críticas activas</span>
+                        <strong id="alerts-critical">0</strong>
+                    </article>
+
+                    <article class="alerts-card">
+                        <span>Advertencias activas</span>
+                        <strong id="alerts-warning">0</strong>
+                    </article>
+
+                    <article class="alerts-card">
+                        <span>Pendientes</span>
+                        <strong id="alerts-pending">0</strong>
+                    </article>
+                </div>
+
+                <div id="alerts-empty" hidden>
+                    Sin alertas activas ni pendientes.
+                </div>
+
+                <div class="table-wrapper" id="alerts-details" hidden>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Alerta</th>
+                                <th>Equipo / Servicio</th>
+                                <th>Severidad</th>
+                                <th>Estado</th>
+                                <th>Descripción</th>
+                                <th>Desde</th>
+                            </tr>
+                        </thead>
+                        <tbody id="alerts-table"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
 
         <section class="panel" id="history-panel">
             <div class="panel-heading">

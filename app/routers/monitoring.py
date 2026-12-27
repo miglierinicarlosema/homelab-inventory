@@ -3,7 +3,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException
 
 from app.access import get_authenticated_session
-from app import monitoring, history
+from app import monitoring, history, alerts
 
 
 router = APIRouter(
@@ -77,5 +77,27 @@ def historical_metrics(
         raise HTTPException(
             status_code=503,
             detail="Historical monitoring unavailable",
+            headers={"Cache-Control": "no-store"},
+        ) from exc
+
+
+@router.get("/alerts")
+def list_infrastructure_alerts():
+    if not monitoring.MONITORING_ENABLED:
+        return {
+            "status": "disabled",
+            "alerts": [],
+        }
+
+    try:
+        return {
+            "status": "ok",
+            "alerts": alerts.get_alerts(),
+        }
+
+    except monitoring.MonitoringError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Alert monitoring unavailable",
             headers={"Cache-Control": "no-store"},
         ) from exc

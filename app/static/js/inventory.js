@@ -672,6 +672,7 @@ async function initializeDashboard() {
         await loadMonitoring();
         await loadContainerMonitoring();
         void loadHistory();
+        void loadAlerts();
 
     } catch (error) {
         status.textContent = "Error de sesión. Recargá la página.";
@@ -1160,5 +1161,131 @@ historyPeriod.addEventListener("change", loadHistory);
 historyHost.addEventListener("change", loadHistory);
 
 window.addEventListener("resize", drawHistoryChart);
+
+
+// Infrastructure alerts
+
+const alertsRefresh = document.getElementById("alerts-refresh");
+const alertsMessage = document.getElementById("alerts-message");
+const alertsContent = document.getElementById("alerts-content");
+const alertsEmpty = document.getElementById("alerts-empty");
+const alertsDetails = document.getElementById("alerts-details");
+const alertsTable = document.getElementById("alerts-table");
+
+function renderAlerts(items) {
+    const firing = items.filter(item => item.state === "firing");
+    const pending = items.filter(item => item.state === "pending");
+
+    document.getElementById("alerts-critical").textContent =
+        firing.filter(item => item.severity === "critical").length;
+
+    document.getElementById("alerts-warning").textContent =
+        firing.filter(item => item.severity === "warning").length;
+
+    document.getElementById("alerts-pending").textContent =
+        pending.length;
+
+    alertsTable.replaceChildren();
+
+    for (const alert of items) {
+        const row = document.createElement("tr");
+
+        const severity = {
+            critical: "Crítica",
+            warning: "Advertencia",
+            info: "Informativa",
+            unknown: "Desconocida",
+        }[alert.severity] || "Desconocida";
+
+        const date = new Date(alert.active_at);
+
+        const values = [
+            alert.name,
+            alert.job || "General",
+            severity,
+            alert.state === "firing" ? "Activa" : "Pendiente",
+            alert.summary || "—",
+            Number.isNaN(date.getTime())
+                ? "—"
+                : date.toLocaleString("es-AR"),
+        ];
+
+        for (const value of values) {
+            const cell = document.createElement("td");
+            cell.textContent = value;
+            row.appendChild(cell);
+        }
+
+        alertsTable.appendChild(row);
+    }
+
+    alertsEmpty.hidden = items.length !== 0;
+    alertsDetails.hidden = items.length === 0;
+
+    alertsMessage.textContent =
+        `Prometheus · ${firing.length} activas · `
+        + `${pending.length} pendientes · `
+        + new Date().toLocaleTimeString("es-AR");
+
+    alertsContent.hidden = false;
+}
+
+
+async function loadAlerts() {
+    if (!currentSession || alertsRefresh.disabled) {
+        return;
+    }
+
+    const session = currentSession;
+
+    alertsRefresh.disabled = true;
+    alertsContent.hidden = true;
+    alertsTable.replaceChildren();
+
+    alertsMessage.textContent = "Consultando Prometheus...";
+
+    try {
+        const response = await authFetch(
+            "/api/v1/monitoring/alerts"
+        );
+
+        if (!response.ok) {
+            throw new Error("Alerts unavailable");
+        }
+
+        const data = await response.json();
+
+        if (currentSession !== session) {
+            return;
+        }
+
+        if (data.status === "disabled") {
+            alertsMessage.textContent =
+                "Alertas deshabilitadas en este entorno.";
+            return;
+        }
+
+        if (
+            data.status !== "ok"
+            || !Array.isArray(data.alerts)
+        ) {
+            throw new Error("Invalid alerts response");
+        }
+
+        renderAlerts(data.alerts);
+
+    } catch (error) {
+        if (currentSession === session) {
+            alertsContent.hidden = true;
+            alertsMessage.textContent =
+                "No se pudieron obtener las alertas de Prometheus.";
+        }
+
+    } finally {
+        alertsRefresh.disabled = false;
+    }
+}
+
+alertsRefresh.addEventListener("click", loadAlerts);
 
 initializeDashboard();
