@@ -229,7 +229,7 @@ They cover:
 - Database integrity constraints.
 - Application database role verification.
 
-The integration suite contains 118 tests, including:
+The automated test suite contains 179 tests, including:
 
 - Authentication and authorization.
 - Password hashing and verification.
@@ -262,6 +262,10 @@ to display live infrastructure metrics.
 
 See [Monitoring Documentation](docs/monitoring.md)
 for architecture and deployment instructions.
+
+## Infrastructure Alerting
+
+See [Alerting Documentation](docs/alerts.md).
 
 ## Project Structure
 
@@ -310,12 +314,15 @@ homelab-inventory/
 - [x] Protected homelab deployment
 - [x] Prometheus integration
 - [x] Initial infrastructure monitoring
-- [ ] Multi-host and historical monitoring
+- [x] Multi-host and historical monitoring
 - [x] Scheduled local backups and retention
 - [ ] Automated recovery testing and off-site backups
 - [ ] Ansible integration
 - [ ] Continuous delivery
-- [ ] LLM-powered infrastructure assistant
+- [x] LLM-powered infrastructure assistant
+- [x] Prometheus infrastructure alerts
+- [ ] Centralized logging with Loki and Grafana Alloy
+- [ ] Read-only MCP server
 
 ## Author
 

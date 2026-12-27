@@ -19,7 +19,7 @@ def test_valid_origin(origin):
     "origin",
     [
         "http://homelab.example.com",
-        "http://192.168.0.241:8000",
+        "http://192.0.2.20:8000",
         "https://",
         "https://homelab.example.com/",
         "https://homelab.example.com/ui/",

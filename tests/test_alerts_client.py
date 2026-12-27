@@ -31,7 +31,7 @@ def sample_alert(state="firing"):
             "alertname": "HighMemoryUsage",
             "severity": "warning",
             "job": "homelab-01",
-            "instance": "192.168.0.241:9100",
+            "instance": "192.0.2.20:9100",
         },
         "annotations": {
             "summary": "Consumo elevado de memoria",
