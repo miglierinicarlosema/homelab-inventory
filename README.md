@@ -229,7 +229,7 @@ They cover:
 - Database integrity constraints.
 - Application database role verification.
 
-The automated test suite contains 179 tests, including:
+The automated test suite contains 182 tests, including:
 
 - Authentication and authorization.
 - Password hashing and verification.
@@ -266,6 +266,13 @@ for architecture and deployment instructions.
 ## Infrastructure Alerting
 
 See [Alerting Documentation](docs/alerts.md).
+
+## Centralized Logging
+
+Sanitized HTTP request logging with optional Docker Syslog,
+Grafana Alloy and Loki integration.
+
+See [Logging Documentation](docs/logging.md).
 
 ## Project Structure
 
@@ -321,7 +328,8 @@ homelab-inventory/
 - [ ] Continuous delivery
 - [x] LLM-powered infrastructure assistant
 - [x] Prometheus infrastructure alerts
-- [ ] Centralized logging with Loki and Grafana Alloy
+- [x] Loki and Grafana Alloy logging pipeline (validated)
+- [ ] In-application log explorer
 - [ ] Read-only MCP server
 
 ## Author

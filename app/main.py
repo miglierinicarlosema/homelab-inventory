@@ -6,6 +6,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.database import engine
+from app.request_logging import RequestLoggingMiddleware
 from app.routers.devices import router as devices_router
 from app.routers.auth import router as auth_router
 from app.routers.monitoring import router as monitoring_router
@@ -15,6 +16,9 @@ app = FastAPI(
     title="Homelab Inventory",
     version="0.1.0"
 )
+
+
+app.add_middleware(RequestLoggingMiddleware)
 
 
 @app.get("/")

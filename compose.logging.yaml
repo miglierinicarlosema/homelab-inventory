@@ -1,0 +1,12 @@
+services:
+  api:
+    logging:
+      driver: syslog
+      options:
+        syslog-address: "udp://127.0.0.1:1514"
+        syslog-format: "rfc5424micro"
+        tag: "homelab-inventory-api"
+        mode: "non-blocking"
+        max-buffer-size: "1m"
+        cache-max-size: "10m"
+        cache-max-file: "3"
