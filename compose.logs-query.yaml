@@ -1,0 +1,13 @@
+services:
+  api:
+    environment:
+      LOGS_ENABLED: "true"
+
+    networks:
+      default: {}
+      logs_query: {}
+
+networks:
+  logs_query:
+    external: true
+    name: homelab-logs-query

@@ -1,9 +1,10 @@
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi.routing import APIRoute
 
 from app.access import get_authenticated_session
-from app import monitoring, history, alerts
+from app import monitoring, history, alerts, logs
 
 
 router = APIRouter(
@@ -99,5 +100,59 @@ def list_infrastructure_alerts():
         raise HTTPException(
             status_code=503,
             detail="Alert monitoring unavailable",
+            headers={"Cache-Control": "no-store"},
+        ) from exc
+
+
+@router.get("/logs")
+def list_application_logs(
+    request: Request,
+    response: Response,
+    period: Literal["15m", "1h", "6h"] = "15m",
+    severity: Literal["all", "info", "warning", "error"] = "all",
+    include_health: bool = False,
+):
+    response.headers["Cache-Control"] = "no-store"
+
+    if not logs.LOGS_ENABLED:
+        return {
+            "status": "disabled",
+            "logs": [],
+        }
+
+    try:
+        events = logs.get_logs(
+            period=period,
+            severity=severity,
+            include_health=include_health,
+        )
+
+        allowed_routes = {
+            route.path
+            for route in request.app.routes
+            if isinstance(route, APIRoute)
+        }
+
+        safe_events = [
+            {
+                **event,
+                "route": (
+                    event["route"]
+                    if event["route"] in allowed_routes
+                    else "-"
+                ),
+            }
+            for event in events
+        ]
+
+        return {
+            "status": "ok",
+            "logs": safe_events,
+        }
+
+    except logs.LogsError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Log service unavailable",
             headers={"Cache-Control": "no-store"},
         ) from exc

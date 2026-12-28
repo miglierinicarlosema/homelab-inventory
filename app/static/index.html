@@ -5,8 +5,8 @@
     <meta name="viewport"
           content="width=device-width, initial-scale=1.0">
     <title>Homelab Inventory</title>
-    <link rel="stylesheet" href="css/styles.css?v=8">
-    <script src="js/inventory.js?v=8" defer></script>
+    <link rel="stylesheet" href="css/styles.css?v=9">
+    <script src="js/inventory.js?v=9" defer></script>
 </head>
 <body>
 
@@ -230,6 +230,88 @@
                             </tr>
                         </thead>
                         <tbody id="alerts-table"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+
+        <section class="panel" id="logs-panel">
+            <div class="panel-heading">
+                <h2>Logs de aplicación</h2>
+
+                <div class="history-controls">
+                    <select id="logs-period" aria-label="Período">
+                        <option value="15m">Últimos 15 minutos</option>
+                        <option value="1h">Última hora</option>
+                        <option value="6h">Últimas 6 horas</option>
+                    </select>
+
+                    <select id="logs-severity" aria-label="Severidad">
+                        <option value="all">Todas las severidades</option>
+                        <option value="info">Informativos</option>
+                        <option value="warning">Advertencias</option>
+                        <option value="error">Errores</option>
+                    </select>
+
+                    <button id="logs-refresh"
+                            class="button-secondary" type="button">
+                        Actualizar
+                    </button>
+                </div>
+            </div>
+
+            <div class="logs-options">
+                <label>
+                    <input id="logs-health" type="checkbox">
+                    Incluir healthchecks
+                </label>
+
+                <label>
+                    <input id="logs-auto" type="checkbox">
+                    Autoactualizar (30 s)
+                </label>
+            </div>
+
+            <p id="logs-message" role="status">
+                Consultando logs...
+            </p>
+
+            <div id="logs-content" hidden>
+                <div class="alerts-grid">
+                    <article class="alerts-card">
+                        <span>Informativos</span>
+                        <strong id="logs-info">0</strong>
+                    </article>
+
+                    <article class="alerts-card">
+                        <span>Advertencias</span>
+                        <strong id="logs-warning">0</strong>
+                    </article>
+
+                    <article class="alerts-card">
+                        <span>Errores</span>
+                        <strong id="logs-error">0</strong>
+                    </article>
+                </div>
+
+                <p id="logs-empty" hidden>
+                    No hay registros para los filtros seleccionados.
+                </p>
+
+                <div class="table-wrapper" id="logs-details" hidden>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Fecha y hora</th>
+                                <th>Nivel</th>
+                                <th>Método</th>
+                                <th>Ruta</th>
+                                <th>HTTP</th>
+                                <th>Duración</th>
+                            </tr>
+                        </thead>
+                        <tbody id="logs-table"></tbody>
                     </table>
                 </div>
             </div>

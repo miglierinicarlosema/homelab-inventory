@@ -583,3 +583,102 @@ button:disabled {
 #alerts-table td {
     overflow-wrap: anywhere;
 }
+
+
+/* Application logs */
+
+#logs-panel {
+    margin-top: 24px;
+}
+
+#logs-panel .panel-heading {
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.logs-options {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin: 12px 0;
+    color: var(--muted);
+    font-size: 14px;
+}
+
+.logs-options label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+}
+
+#logs-content[hidden],
+#logs-details[hidden],
+#logs-empty[hidden] {
+    display: none;
+}
+
+#logs-info,
+.log-info {
+    color: #60a5fa;
+}
+
+#logs-warning,
+.log-warning {
+    color: #facc15;
+}
+
+#logs-error,
+.log-error {
+    color: #f87171;
+}
+
+.log-success {
+    color: #4ade80;
+}
+
+#logs-details {
+    max-height: 440px;
+    overflow: auto;
+    margin-top: 16px;
+}
+
+#logs-details th {
+    position: sticky;
+    top: 0;
+    background: var(--panel);
+}
+
+#logs-table td {
+    font-variant-numeric: tabular-nums;
+    font-size: 13px;
+}
+
+#logs-table td:nth-child(4) {
+    font-family: monospace;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+#logs-table td:nth-child(2) {
+    font-weight: 600;
+}
+
+#logs-table td.log-info {
+    color: #60a5fa;
+}
+
+#logs-table td.log-warning {
+    color: #facc15;
+}
+
+#logs-table td.log-error {
+    color: #f87171;
+}
+
+#logs-empty {
+    padding: 16px;
+    background: #111827;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}

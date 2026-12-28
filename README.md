@@ -229,7 +229,7 @@ They cover:
 - Database integrity constraints.
 - Application database role verification.
 
-The automated test suite contains 182 tests, including:
+The automated test suite contains 206 tests, including:
 
 - Authentication and authorization.
 - Password hashing and verification.
@@ -273,6 +273,8 @@ Sanitized HTTP request logging with optional Docker Syslog,
 Grafana Alloy and Loki integration.
 
 See [Logging Documentation](docs/logging.md).
+
+See [Application Log Explorer](docs/logs-explorer.md).
 
 ## Project Structure
 

@@ -9,6 +9,7 @@ function redirectToLogin() {
     document.getElementById("session-info").hidden = true;
 
     document.getElementById("devices-table").replaceChildren();
+    document.getElementById("logs-table").replaceChildren();
 
     window.location.replace("/ui/login.html");
 }
@@ -673,6 +674,7 @@ async function initializeDashboard() {
         await loadContainerMonitoring();
         void loadHistory();
         void loadAlerts();
+        void loadApplicationLogs();
 
     } catch (error) {
         status.textContent = "Error de sesión. Recargá la página.";
@@ -1287,5 +1289,168 @@ async function loadAlerts() {
 }
 
 alertsRefresh.addEventListener("click", loadAlerts);
+
+
+// Application logs
+
+const logsRefresh = document.getElementById("logs-refresh");
+const logsPeriod = document.getElementById("logs-period");
+const logsSeverity = document.getElementById("logs-severity");
+const logsHealth = document.getElementById("logs-health");
+const logsAuto = document.getElementById("logs-auto");
+const logsMessage = document.getElementById("logs-message");
+const logsContent = document.getElementById("logs-content");
+const logsDetails = document.getElementById("logs-details");
+const logsEmpty = document.getElementById("logs-empty");
+const logsTable = document.getElementById("logs-table");
+
+function renderApplicationLogs(items) {
+    logsTable.replaceChildren();
+
+    for (const level of ["info", "warning", "error"]) {
+        document.getElementById(`logs-${level}`).textContent =
+            items.filter(item => item.severity === level).length;
+    }
+
+    for (const item of items) {
+        const row = document.createElement("tr");
+        const date = new Date(item.timestamp_ms);
+
+        const severity = ["info", "warning", "error"].includes(
+            item.severity
+        ) ? item.severity : "unknown";
+
+        const values = [
+            Number.isNaN(date.getTime())
+                ? "—"
+                : date.toLocaleString("es-AR"),
+            severity.toUpperCase(),
+            item.method,
+            item.route === "-" ? "—" : item.route,
+            item.status,
+            `${item.duration_ms} ms`,
+        ];
+
+        values.forEach((value, index) => {
+            const cell = document.createElement("td");
+
+            cell.textContent = value;
+
+            if (index === 1) {
+                cell.className = `log-${severity}`;
+            }
+
+            if (index === 4) {
+                cell.className =
+                    item.status >= 500 ? "log-error"
+                    : item.status >= 400 ? "log-warning"
+                    : "log-success";
+            }
+
+            row.appendChild(cell);
+        });
+
+        logsTable.appendChild(row);
+    }
+
+    logsEmpty.hidden = items.length !== 0;
+    logsDetails.hidden = items.length === 0;
+    logsContent.hidden = false;
+
+    logsMessage.textContent =
+        `Loki · ${items.length} registros (máximo 100) · `
+        + new Date().toLocaleTimeString("es-AR");
+}
+
+
+async function loadApplicationLogs() {
+    if (!currentSession || logsRefresh.disabled) {
+        return;
+    }
+
+    const session = currentSession;
+
+    logsRefresh.disabled = true;
+    logsPeriod.disabled = true;
+    logsSeverity.disabled = true;
+    logsHealth.disabled = true;
+
+    logsContent.hidden = true;
+    logsTable.replaceChildren();
+    logsMessage.textContent = "Consultando Loki...";
+
+    const params = new URLSearchParams({
+        period: logsPeriod.value,
+        severity: logsSeverity.value,
+        include_health: String(logsHealth.checked),
+    });
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 10000);
+
+    try {
+        const response = await authFetch(
+            `/api/v1/monitoring/logs?${params}`,
+            {signal: controller.signal}
+        );
+
+        if (!response.ok) {
+            throw new Error("Logs unavailable");
+        }
+
+        const data = await response.json();
+
+        if (currentSession !== session) {
+            return;
+        }
+
+        if (data.status === "disabled") {
+            logsAuto.checked = false;
+            logsAuto.disabled = true;
+            logsMessage.textContent =
+                "Logs deshabilitados en este entorno.";
+            return;
+        }
+
+        if (
+            data.status !== "ok"
+            || !Array.isArray(data.logs)
+            || data.logs.length > 100
+        ) {
+            throw new Error("Invalid logs response");
+        }
+
+        logsAuto.disabled = false;
+        renderApplicationLogs(data.logs);
+
+    } catch (error) {
+        if (currentSession === session) {
+            logsContent.hidden = true;
+            logsMessage.textContent =
+                "No se pudieron obtener los logs de Loki.";
+        }
+
+    } finally {
+        clearTimeout(timeout);
+
+        logsRefresh.disabled = false;
+        logsPeriod.disabled = false;
+        logsSeverity.disabled = false;
+        logsHealth.disabled = false;
+    }
+}
+
+logsRefresh.addEventListener("click", loadApplicationLogs);
+
+for (const control of [logsPeriod, logsSeverity, logsHealth]) {
+    control.addEventListener("change", loadApplicationLogs);
+}
+
+setInterval(() => {
+    if (currentSession && logsAuto.checked && !document.hidden) {
+        void loadApplicationLogs();
+    }
+}, 30000);
+
 
 initializeDashboard();
