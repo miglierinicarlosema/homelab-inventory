@@ -229,7 +229,7 @@ They cover:
 - Database integrity constraints.
 - Application database role verification.
 
-The automated test suite contains 206 tests, including:
+The automated test suite contains 209 tests, including:
 
 - Authentication and authorization.
 - Password hashing and verification.
@@ -331,7 +331,7 @@ homelab-inventory/
 - [x] LLM-powered infrastructure assistant
 - [x] Prometheus infrastructure alerts
 - [x] Loki and Grafana Alloy logging pipeline (validated)
-- [ ] In-application log explorer
+- [x] In-application log explorer
 - [ ] Read-only MCP server
 
 ## Author

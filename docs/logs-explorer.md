@@ -65,7 +65,7 @@ not the total number of events stored in Loki.
 
 ## Validation
 
-- 24 additional automated backend tests.
+- 27 additional automated backend tests.
 - Authentication and authorization verified.
 - Invalid filters rejected.
 - Response limits and log filtering verified.
@@ -73,4 +73,5 @@ not the total number of events stored in Loki.
 - Unsupported proxy operations rejected.
 - Local dashboard integration verified in disabled mode.
 
-Production dashboard integration is verified separately.
+Production dashboard retrieval verified with real Loki records.
+Route-template regression tests cover documented router paths.

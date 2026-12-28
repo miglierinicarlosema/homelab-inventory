@@ -123,3 +123,29 @@ def test_unknown_route_hidden(client, monkeypatch):
 
     assert response.status_code == 200
     assert response.json()["logs"][0]["route"] == "-"
+
+
+@pytest.mark.parametrize("route, expected", [
+    ("/api/v1/monitoring/logs", "/api/v1/monitoring/logs"),
+    ("/api/v1/devices/{device_id}", "/api/v1/devices/{device_id}"),
+    ("/api/v1/devices/12345", "-"),
+])
+def test_included_router_paths(client, monkeypatch, route, expected):
+    monkeypatch.setattr(logs, "LOGS_ENABLED", True)
+    monkeypatch.setattr(
+        logs,
+        "get_logs",
+        Mock(return_value=[{
+            "timestamp_ms": 1798390000000,
+            "severity": "info",
+            "method": "GET",
+            "route": route,
+            "status": 200,
+            "duration_ms": 15,
+        }]),
+    )
+
+    response = client.get(ENDPOINT)
+
+    assert response.status_code == 200
+    assert response.json()["logs"][0]["route"] == expected

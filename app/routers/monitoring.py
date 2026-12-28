@@ -1,7 +1,6 @@
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
-from fastapi.routing import APIRoute
 
 from app.access import get_authenticated_session
 from app import monitoring, history, alerts, logs
@@ -127,11 +126,9 @@ def list_application_logs(
             include_health=include_health,
         )
 
-        allowed_routes = {
-            route.path
-            for route in request.app.routes
-            if isinstance(route, APIRoute)
-        }
+        allowed_routes = set(
+            request.app.openapi().get("paths", {})
+        )
 
         safe_events = [
             {
