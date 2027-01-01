@@ -1,0 +1,8 @@
+all:
+  children:
+    homelab:
+      hosts:
+        homelab-01:
+          ansible_host: 192.0.2.10
+          ansible_user: your_user
+          ansible_python_interpreter: /usr/bin/python3

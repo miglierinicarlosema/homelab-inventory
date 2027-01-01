@@ -1,0 +1,52 @@
+---
+- name: Homelab infrastructure diagnostics
+  hosts: homelab
+  gather_facts: true
+  become: false
+
+  tasks:
+    - name: Verify server identity
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.hostname == inventory_hostname
+        fail_msg: Unexpected server hostname
+
+    - name: Display infrastructure information
+      ansible.builtin.debug:
+        msg:
+          hostname: "{{ ansible_facts.hostname }}"
+          os: "{{ ansible_facts.distribution }}"
+          version: "{{ ansible_facts.distribution_version }}"
+          kernel: "{{ ansible_facts.kernel }}"
+          cpu_count: "{{ ansible_facts.processor_vcpus }}"
+          memory_mb: "{{ ansible_facts.memtotal_mb }}"
+          uptime_seconds: "{{ ansible_facts.uptime_seconds }}"
+
+    - name: Verify Docker service
+      ansible.builtin.command:
+        cmd: systemctl is-active docker
+      register: docker_status
+      changed_when: false
+
+    - name: Verify application readiness
+      ansible.builtin.uri:
+        url: http://127.0.0.1:8000/ready
+        method: GET
+        status_code: 200
+        return_content: true
+        use_proxy: false
+        timeout: 5
+      register: api_health
+
+    - name: Verify database connectivity
+      ansible.builtin.assert:
+        that:
+          - api_health.json.status == "ready"
+          - api_health.json.database == "ok"
+
+    - name: Display diagnostic summary
+      ansible.builtin.debug:
+        msg:
+          docker: "{{ docker_status.stdout }}"
+          application: "{{ api_health.json.status }}"
+          database: "{{ api_health.json.database }}"
